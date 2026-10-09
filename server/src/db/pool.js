@@ -8,8 +8,14 @@ const { Pool } = pg;
 const connectionString = process.env.DATABASE_URL || 'postgres://localhost:5432/goodamerica';
 
 // Local Postgres needs no SSL; hosted databases (Neon, Supabase, RDS…) require it.
-// Auto-detected from the connection string so a missing PG_SSL can't break deploys.
-const isLocalHost = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
+// Auto-detected from the connection string host so a missing PG_SSL can't break deploys.
+let isLocalHost = true;
+try {
+  const host = new URL(connectionString).hostname;
+  isLocalHost = host === 'localhost' || host === '127.0.0.1' || host === '';
+} catch {
+  isLocalHost = true;
+}
 const useSsl = process.env.PG_SSL !== undefined
   ? process.env.PG_SSL === 'true'
   : !isLocalHost;
