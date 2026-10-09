@@ -6,6 +6,44 @@
 // it does not exist in the browser.
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
+/**
+ * Shared fetch wrapper.
+ * - `credentials: 'include'` sends the httpOnly session cookie (same-origin in prod,
+ *   proxied in local dev).
+ * - Errors are thrown as an `Error` whose message is the server's `error` field, so
+ *   callers can simply read `err.message`. A 401 carrying `MFA_CODE_REQUIRED`
+ *   surfaces with that exact message so the login page can prompt for a 2FA code.
+ * - GET / POST / PUT return the parsed JSON body (or `null` for 204).
+ */
+async function request(url, { method = 'GET', body } = {}) {
+  let res;
+  try {
+    res = await fetch(url, {
+      method,
+      credentials: 'include',
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+  } catch {
+    throw new Error('Network error — please check your connection and try again.');
+  }
+
+  // 204 No Content has no body to parse.
+  if (res.status === 204) return null;
+
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+
+  if (!res.ok) {
+    throw new Error((data && data.error) || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
 export const api = {
   get: (path) => request(`${API_BASE}${path}`),
   post: (path, body) => request(`${API_BASE}${path}`, { method: 'POST', body }),
