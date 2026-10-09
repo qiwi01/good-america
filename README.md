@@ -75,6 +75,7 @@ project env vars apply to all services:
 |---|---|---|
 | `DATABASE_URL` | server | Hosted Postgres connection string (e.g. Neon) — **required** |
 | `JWT_SECRET` | server | Long random string — `openssl rand -hex 32` — **required** |
+| `PG_SSL` | server | Optional — SSL auto-enables for non-local hosts (Neon/Supabase/RDS); set `true`/`false` only to override |
 | `NODE_ENV` | server | `production` (enables `Secure` cookies) |
 | `PUBLIC_URL` | server | `https://goodamericalawfirm.com` (email verification/reset links) |
 | `CLIENT_URL` | server | `https://goodamericalawfirm.com` (CORS origin) |

@@ -5,9 +5,18 @@ dotenv.config();
 
 const { Pool } = pg;
 
+const connectionString = process.env.DATABASE_URL || 'postgres://localhost:5432/goodamerica';
+
+// Local Postgres needs no SSL; hosted databases (Neon, Supabase, RDS…) require it.
+// Auto-detected from the connection string so a missing PG_SSL can't break deploys.
+const isLocalHost = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
+const useSsl = process.env.PG_SSL !== undefined
+  ? process.env.PG_SSL === 'true'
+  : !isLocalHost;
+
 export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://localhost:5432/goodamerica',
-  ssl: process.env.PG_SSL === 'true' ? { rejectUnauthorized: false } : false
+  connectionString,
+  ssl: useSsl ? { rejectUnauthorized: false } : false
 });
 
 export const query = (text, params) => pool.query(text, params);
