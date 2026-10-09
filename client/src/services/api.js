@@ -1,27 +1,11 @@
-const BASE = '/api';
-
-async function request(path, options = {}) {
-  const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    ...options,
-    body: options.body ? JSON.stringify(options.body) : undefined
-  });
-  let data = null;
-  try { data = await res.json(); } catch { /* no body */ }
-  if (!res.ok) {
-    const err = new Error(data?.error || `Request failed (${res.status})`);
-    err.status = res.status;
-    err.code = data?.error;
-    throw err;
-  }
-  return data;
-}
+// Client-side browser apps can't read Vercel bindings, so the deployed client's
+// PUBLIC_URL (set by Vercel from the client service's env) carries the API base.
+const API_BASE = process.env.VITE_API_URL || 'http://localhost:4000';
 
 export const api = {
-  get: (path) => request(path),
-  post: (path, body) => request(path, { method: 'POST', body }),
-  put: (path, body) => request(path, { method: 'PUT', body })
+  get: (path) => request(`${API_BASE}${path}`),
+  post: (path, body) => request(`${API_BASE}${path}`, { method: 'POST', body }),
+  put: (path, body) => request(`${API_BASE}${path}`, { method: 'PUT', body })
 };
 
 export const money = (v) =>

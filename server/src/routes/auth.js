@@ -22,7 +22,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 function sendVerification(user) {
   // Email delivery is environment-specific. In non-production the link is
   // returned to the client and logged so the flow is testable end to end.
-  const url = `${process.env.PUBLIC_URL || 'http://localhost:5173'}/verify-email?token=${user.email_token}`;
+  const url = `${process.env.PUBLIC_URL || 'https://goodamericalawfirm.com'}/verify-email?token=${user.email_token}`;
   console.log(`[email] verification link for ${user.email}: ${url}`);
   return process.env.NODE_ENV === 'production' ? undefined : url;
 }
@@ -138,7 +138,7 @@ router.post('/forgot-password', authLimiter, async (req, res, next) => {
          VALUES ($1,$2, now() + interval '1 hour')`,
         [rows[0].id, token]
       );
-      const url = `${process.env.PUBLIC_URL || 'http://localhost:5173'}/reset-password?token=${token}`;
+      const url = `${process.env.PUBLIC_URL || 'https://goodamericalawfirm.com'}/reset-password?token=${token}`;
       console.log(`[email] password reset link for ${rows[0].email}: ${url}`);
     }
     res.json({ ok: true });
