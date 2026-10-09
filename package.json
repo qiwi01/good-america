@@ -1,0 +1,15 @@
+{
+  "name": "good-america-law-firm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Good America Law Firm — legal services website with investment information and secure client portal",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "migrate": "npm --prefix server run migrate",
+    "seed": "npm --prefix server run seed",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start"
+  }
+}

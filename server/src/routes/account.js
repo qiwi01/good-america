@@ -1,0 +1,128 @@
+import { Router } from 'express';
+import { query, withTransaction } from '../db/pool.js';
+import { requireAuth, requireVerified } from '../middleware/auth.js';
+import { audit } from '../middleware/audit.js';
+import { isValidAmount, cmpMoney, addMoney, subMoney, normalizeMoney } from '../lib/money.js';
+
+const router = Router();
+router.use(requireAuth, requireVerified);
+
+async function cashBalance(userId, client) {
+  const q = client ? client.query.bind(client) : query;
+  const { rows } = await q(
+    `SELECT COALESCE(SUM(CASE WHEN direction = 'credit' THEN amount ELSE -amount END), 0) AS bal
+     FROM ledger_entries WHERE user_id = $1 AND status = 'posted'`,
+    [userId]
+  );
+  return normalizeMoney(rows[0].bal);
+}
+
+// Portfolio overview: available cash, cost basis, valuations, P&L, counts.
+router.get('/summary', async (req, res, next) => {
+  try {
+    const uid = req.user.id;
+    const [inv, pending, realized] = await Promise.all([
+      query(
+        `SELECT i.id, i.principal, i.status,
+                o.title AS offering_title, o.slug AS offering_slug,
+                COALESCE((SELECT v.value FROM valuations v
+                          WHERE v.investment_id = i.id
+                          ORDER BY v.valuation_date DESC, v.id DESC LIMIT 1), i.principal) AS latest_value
+         FROM investments i JOIN offerings o ON o.id = i.offering_id
+         WHERE i.user_id = $1 ORDER BY i.committed_at DESC`,
+        [uid]
+      ),
+      query(
+        `SELECT
+           (SELECT COUNT(*) FROM deposit_requests WHERE user_id = $1 AND status = 'pending') AS deposits,
+           (SELECT COUNT(*) FROM withdrawal_requests WHERE user_id = $1 AND status = 'pending') AS withdrawals,
+           (SELECT COUNT(*) FROM support_tickets WHERE user_id = $1 AND status = 'open') AS tickets`,
+        [uid]
+      ),
+      query(
+        `SELECT COALESCE(SUM(l.amount) FILTER (WHERE l.direction = 'credit'), 0) -
+                COALESCE(SUM(l.amount) FILTER (WHERE l.direction = 'debit' AND l.type = 'investment_commitment'), 0)
+                AS gross
+         FROM ledger_entries l
+         WHERE l.user_id = $1 AND l.status = 'posted'
+           AND l.type IN ('investment_commitment')`,
+        [uid]
+      )
+    ]);
+
+    let invested = '0.00';
+    let currentValue = '0.00';
+    const positions = inv.rows.map((r) => {
+      invested = addMoney(invested, normalizeMoney(r.principal));
+      currentValue = addMoney(currentValue, normalizeMoney(r.latest_value));
+      return {
+        id: r.id,
+        offeringTitle: r.offering_title,
+        offeringSlug: r.offering_slug,
+        principal: normalizeMoney(r.principal),
+        latestValue: normalizeMoney(r.latest_value),
+        unrealizedPnl: subMoney(normalizeMoney(r.latest_value), normalizeMoney(r.principal)),
+        status: r.status
+      };
+    });
+
+    const closed = await query(
+      `SELECT COALESCE(SUM(gain), 0) AS gain FROM (
+         SELECT (COALESCE((SELECT v.value FROM valuations v
+                            WHERE v.investment_id = i.id
+                            ORDER BY v.valuation_date DESC, v.id DESC LIMIT 1),
+                           i.principal) - i.principal) AS gain
+         FROM investments i
+         WHERE i.user_id = $1 AND i.status = 'closed'
+       ) t`,
+      [uid]
+    );
+    const realizedPnl = normalizeMoney(closed.rows[0].gain);
+
+    res.json({
+      cash: await cashBalance(uid),
+      amountInvested: invested,
+      currentValue,
+      unrealizedPnl: subMoney(currentValue, invested),
+      realizedPnl,
+      pending: {
+        deposits: Number(pending.rows[0].deposits),
+        withdrawals: Number(pending.rows[0].withdrawals),
+        tickets: Number(pending.rows[0].tickets)
+      },
+      positions
+    });
+  } catch (err) { next(err); }
+});
+
+// Full transaction history — every row is an immutable ledger entry.
+router.get('/transactions', async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT id, type, direction, amount, status, reference, memo, created_at
+       FROM ledger_entries WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 500`,
+      [req.user.id]
+    );
+    res.json({
+      transactions: rows.map((r) => ({
+        id: r.id,
+        type: r.type,
+        direction: r.direction,
+        amount: normalizeMoney(r.amount),
+        status: r.status,
+        reference: r.reference,
+        memo: r.memo,
+        createdAt: r.created_at
+      }))
+    });
+  } catch (err) { next(err); }
+});
+
+router.get('/balance', async (req, res, next) => {
+  try {
+    res.json({ cash: await cashBalance(req.user.id) });
+  } catch (err) { next(err); }
+});
+
+export { cashBalance };
+export default router;
