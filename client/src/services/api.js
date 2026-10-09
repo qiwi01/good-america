@@ -1,6 +1,10 @@
-// Client-side browser apps can't read Vercel bindings, so the deployed client's
-// PUBLIC_URL (set by Vercel from the client service's env) carries the API base.
-const API_BASE = process.env.VITE_API_URL || 'http://localhost:4000';
+// Both services share one domain in production: Vercel's top-level rewrites send
+// /api/* to the server service, so the browser uses same-origin relative URLs.
+// In local dev, client/vite.config.js proxies /api to http://localhost:4000.
+// VITE_API_URL is only needed if the API is ever hosted on another origin.
+// NOTE: Vite inlines import.meta.env.* at build time — never use process.env here,
+// it does not exist in the browser.
+const API_BASE = import.meta.env.VITE_API_URL || '';
 
 export const api = {
   get: (path) => request(`${API_BASE}${path}`),

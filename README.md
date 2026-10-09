@@ -53,37 +53,55 @@ Deploys to Vercel as **one project with two services** sharing `goodamericalawfi
 | `client` | Vite (React) | **Public** | `https://goodamericalawfirm.com/` (catch-all `/(.*)` rewrite) |
 | `server` | Express (Node.js API) | **Internal** | `https://goodamericalawfirm.com/api/*` (via `/api/(.*)` rewrite) |
 
-Rewrite order: most-specific first — `/api/(.*)` → server, then `/(.*)` → client.
+Top-level rewrite order: most-specific first — `/api/(.*)` → server, then `/(.*)` → client.
+The client service also declares its own SPA fallback rewrite (`/(.*)` → `/index.html`)
+so deep links like `/verify-email` or `/admin/queues` serve the app shell instead of 404.
 
-### Bindings
+### No bindings needed
 
-- The `server` service is **internal** (reachable only via the `/api` rewrite).
-- The **calling** client service declares a binding to the server service:
+Both services live on the same domain, so the browser calls the API with same-origin
+relative URLs (`/api/...`). `client/src/services/api.js` uses
+`import.meta.env.VITE_API_URL || ''` — an empty base in production. Neither service calls
+the other from server-side code, so **no bindings are declared**. (Bindings resolve at
+runtime in functions only and cannot be read by browser code.)
 
-  ```json
-  "bindings": [
-    { "type": "service", "service": "server", "format": "url", "env": "VITE_API_URL" }
-  ]
-  ```
+### Environment variables (project-level — NOT in vercel.json)
 
-  Vercel injects the server's internal URL as `VITE_API_URL` at runtime into the client service. Browser apps cannot read Vercel bindings, so `client/src/services/api.js` reads `process.env.VITE_API_URL || 'http://localhost:4000'` as its fallback — the fallback is never used in production.
+In services mode, `env` is not a valid key inside a service definition. Set these in the
+Vercel project (Dashboard → Settings → Environment Variables, or `vercel env add`) —
+project env vars apply to all services:
 
-### Server service env (injected by Vercel from `vercel.json`)
+| Variable | Used by | Notes |
+|---|---|---|
+| `DATABASE_URL` | server | Hosted Postgres connection string (e.g. Neon) — **required** |
+| `JWT_SECRET` | server | Long random string — `openssl rand -hex 32` — **required** |
+| `NODE_ENV` | server | `production` (enables `Secure` cookies) |
+| `PUBLIC_URL` | server | `https://goodamericalawfirm.com` (email verification/reset links) |
+| `CLIENT_URL` | server | `https://goodamericalawfirm.com` (CORS origin) |
+| `SEED_ADMIN_EMAIL` | server | Admin login email (used by `npm run seed`) |
+| `SEED_ADMIN_PASSWORD` | server | Admin login password (used by `npm run seed`) |
+| `VITE_API_URL` | client | Leave unset — same-origin `/api` is used in production |
 
-- `DATABASE_URL` (`@good-america-db` — existing secret)
-- `JWT_SECRET` (`@good-america-jwt-secret` — existing secret)
-- `SEED_ADMIN_EMAIL` (`@good-america-admin-email` — existing secret)
-- `SEED_ADMIN_PASSWORD` (`@good-america-admin-password` — existing secret)
+### Migrations & seed (run once per new database)
+
+```bash
+vercel env pull .env.production     # pulls production env vars locally
+set -a; . ./.env.production; set +a
+npm run migrate && npm run seed
+```
 
 ### How to deploy
 
-1. Create a project on Vercel from this repository.
-2. Add the four `@`-named secrets (referenced in `vercel.json`): `good-america-db`, `good-america-jwt-secret`, `good-america-admin-email`, `good-america-admin-password`.
-3. Push this branch and trigger the build. Vercel auto-detects `client` and `server` services and sets up the public routing for you.
+1. Create a Postgres database (e.g. Neon free tier) and note the connection string.
+2. Create the Vercel project from this repository; attach the `goodamericalawfirm.com` domain.
+3. Set the environment variables above for the Production environment.
+4. Run migrations + seed against the production database (above).
+5. Deploy: `vercel --prod`, or push to `main` if Git integration is connected.
 
 ## Run locally (`vercel dev`)
 
-`vercel dev` runs both services together and injects bindings (`VITE_API_URL` → server URL) for local testing exactly as production does.
+`vercel dev` runs both services together locally. The browser talks to the API through
+the same-origin rewrites, so no bindings or extra env vars are required.
 
 ## Build verification (client service)
 
