@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { query, withTransaction } from '../db/pool.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { audit } from '../middleware/audit.js';
-import { normalizeMoney, cmpMoney } from '../lib/money.js';
+import { normalizeMoney, cmpMoney, addMoney } from '../lib/money.js';
+import { runAccrualTick } from '../jobs/interestJob.js';
 
 const router = Router();
 router.use(requireAuth, requireRole('admin', 'compliance'));
@@ -10,12 +11,19 @@ router.use(requireAuth, requireRole('admin', 'compliance'));
 // Confirming a deposit is the ONLY way cash is credited: it writes a
 // 'deposit' credit ledger entry inside the same transaction that marks the
 // request confirmed. Balances are never edited directly.
+//
+// When the deposit was submitted for a plan, the same transaction also debits
+// the commitment and creates the position in 'pending' state. The net cash
+// effect is zero — the money is in the plan, not withdrawable. The position
+// stays pending until an admin marks it live, which is what starts interest.
 router.post('/deposits/:id/confirm', async (req, res, next) => {
   try {
     const deposit = await query('SELECT * FROM deposit_requests WHERE id = $1', [req.params.id]);
     if (!deposit.rows.length) return res.status(404).json({ error: 'Deposit not found' });
     if (deposit.rows[0].status !== 'pending') return res.status(400).json({ error: 'Deposit already reviewed' });
     const d = deposit.rows[0];
+
+    let investmentId = null;
 
     await withTransaction(async (client) => {
       await client.query(
@@ -27,13 +35,97 @@ router.post('/deposits/:id/confirm', async (req, res, next) => {
          VALUES ($1,'deposit','credit',$2,$3,$4,$5)`,
         [d.user_id, d.amount, `deposit:${d.id}`, `Deposit confirmed (${d.method})`, req.user.id]
       );
+
+      if (!d.offering_id) return;
+
+      // Earmarked for an existing position: add to that principal instead.
+      const target = await client.query(
+        `SELECT id FROM investments
+          WHERE user_id = $1 AND offering_id = $2 AND status IN ('pending','active')
+          ORDER BY committed_at DESC LIMIT 1`,
+        [d.user_id, d.offering_id]
+      );
+
+      if (target.rows.length) {
+        await client.query(
+          `UPDATE investments SET principal = principal + $2 WHERE id = $1`,
+          [target.rows[0].id, d.amount]
+        );
+        await client.query(
+          `INSERT INTO ledger_entries (user_id, type, direction, amount, reference, memo, created_by)
+           VALUES ($1,'investment_commitment','debit',$2,$3,$4,$5)`,
+          [d.user_id, d.amount, `investment:${target.rows[0].id}`,
+           'Added funds to investment plan', req.user.id]
+        );
+        investmentId = target.rows[0].id;
+        return;
+      }
+
+      // New position: debit the commitment and create it, still pending.
+      const inv = await client.query(
+        `INSERT INTO investments (user_id, offering_id, principal, term_months, rate_bps, status)
+         VALUES ($1,$2,$3,$4,$5,'pending') RETURNING id`,
+        [d.user_id, d.offering_id, d.amount, d.term_months, d.rate_bps]
+      );
+      await client.query(
+        `INSERT INTO ledger_entries (user_id, type, direction, amount, reference, memo, created_by)
+         VALUES ($1,'investment_commitment','debit',$2,$3,$4,$5)`,
+        [d.user_id, d.amount, `investment:${inv.rows[0].id}`,
+         'Investment committed', req.user.id]
+      );
+      investmentId = inv.rows[0].id;
     });
+
     await query(
       `INSERT INTO notifications (user_id, title, body) VALUES ($1,'Deposit confirmed',$2)`,
-      [d.user_id, `Your $${normalizeMoney(d.amount)} ${d.method} deposit has been confirmed and is available to invest.`]
+      [d.user_id, investmentId
+        ? `Your $${normalizeMoney(d.amount)} deposit is confirmed and your investment is recorded. It will start earning once it is activated.`
+        : `Your $${normalizeMoney(d.amount)} ${d.method} deposit has been confirmed.`]
     );
-    await audit(req, 'deposit.confirmed', 'deposit', d.id, { amount: normalizeMoney(d.amount), method: d.method });
+    await audit(req, 'deposit.confirmed', 'deposit', d.id,
+      { amount: normalizeMoney(d.amount), method: d.method, investmentId });
+    res.json({ ok: true, investmentId });
+  } catch (err) { next(err); }
+});
+
+// Mark a pending position live. This is the switch that starts hourly interest —
+// accrual only runs for positions with status='active' and live_at set.
+router.post('/investments/:id/go-live', async (req, res, next) => {
+  try {
+    const inv = await query(
+      `SELECT i.*, o.title AS offering_title FROM investments i
+        JOIN offerings o ON o.id = i.offering_id WHERE i.id = $1`,
+      [req.params.id]
+    );
+    if (!inv.rows.length) return res.status(404).json({ error: 'Investment not found' });
+    const row = inv.rows[0];
+    if (row.status !== 'pending') return res.status(400).json({ error: 'Investment is not pending' });
+    if (!row.live_at) {
+      await query(
+        `UPDATE investments SET status='active', live_at = now(), last_accrual_at = now()
+          WHERE id = $1`,
+        [row.id]
+      );
+    } else {
+      await query(`UPDATE investments SET status='active' WHERE id = $1`, [row.id]);
+    }
+    await query(
+      `INSERT INTO notifications (user_id, title, body) VALUES ($1,'Investment is now live',$2)`,
+      [row.user_id, `Your $${normalizeMoney(row.principal)} ${row.offering_title} investment is now earning.`]
+    );
+    await audit(req, 'investment.go_live', 'investment', row.id,
+      { principal: normalizeMoney(row.principal) });
     res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// Run one hourly accrual pass. The scheduled job calls the same function; this
+// endpoint exists for manual runs and for a serverless cron to invoke.
+router.post('/interest/tick', async (req, res, next) => {
+  try {
+    const written = await runAccrualTick();
+    await audit(req, 'interest.tick', 'system', null, { rowsWritten: written });
+    res.json({ ok: true, rowsWritten: written });
   } catch (err) { next(err); }
 });
 
@@ -114,9 +206,12 @@ router.get('/queues', async (req, res, next) => {
   try {
     const [deposits, withdrawals] = await Promise.all([
       query(
-        `SELECT d.*, u.email, u.first_name, u.last_name FROM deposit_requests d
-         JOIN users u ON u.id = d.user_id
-         WHERE d.status = 'pending' ORDER BY d.created_at`
+        `SELECT d.*, u.email, u.first_name, u.last_name,
+                o.title AS plan_title, o.slug AS plan_slug
+           FROM deposit_requests d
+           JOIN users u ON u.id = d.user_id
+           LEFT JOIN offerings o ON o.id = d.offering_id
+          WHERE d.status = 'pending' ORDER BY d.created_at`
       ),
       query(
         `SELECT w.*, u.email, u.first_name, u.last_name FROM withdrawal_requests w
@@ -174,55 +269,39 @@ router.put('/offerings/:id', async (req, res, next) => {
 
 
 // --- Valuations (drive unrealized P&L display; never move cash) ---
-router.post('/investments/:id/valuation', async (req, res, next) => {
-  try {
-    const { value, note } = req.body || {};
-    if (!/^\d+(\.\d{1,2})?$/.test(String(value))) {
-      return res.status(400).json({ error: 'Enter a valid valuation (e.g. 1050.00)' });
-    }
-    const inv = await query('SELECT * FROM investments WHERE id = $1', [req.params.id]);
-    if (!inv.rows.length) return res.status(404).json({ error: 'Investment not found' });
-    const { rows } = await query(
-      `INSERT INTO valuations (investment_id, value, note, created_by)
-       VALUES ($1,$2,$3,$4) RETURNING *`,
-      [inv.rows[0].id, value, note || null, req.user.id]
-    );
-    await audit(req, 'valuation.recorded', 'investment', inv.rows[0].id, { value });
-    res.status(201).json({ valuation: rows[0] });
-  } catch (err) { next(err); }
-});
-
-// Closing an investment: record final valuation, credit proceeds back to cash.
+// Closing an investment: credits principal plus everything accrued so far back
+// to the user's cash balance. The proceeds figure is derived from the append-only
+// accrual record — an admin never types in a closing value.
 router.post('/investments/:id/close', async (req, res, next) => {
   try {
-    const { value } = req.body || {};
-    if (!/^\d+(\.\d{1,2})?$/.test(String(value))) {
-      return res.status(400).json({ error: 'Enter a valid closing value (e.g. 1050.00)' });
-    }
     const inv = await query('SELECT * FROM investments WHERE id = $1', [req.params.id]);
     if (!inv.rows.length) return res.status(404).json({ error: 'Investment not found' });
-    if (inv.rows[0].status !== 'active') return res.status(400).json({ error: 'Investment already closed' });
+    if (inv.rows[0].status === 'closed') return res.status(400).json({ error: 'Investment already closed' });
     const row = inv.rows[0];
+
+    const acc = await query(
+      `SELECT COALESCE(SUM(amount),0) AS accrued FROM interest_accruals WHERE investment_id = $1`,
+      [row.id]
+    );
+    const proceeds = addMoney(normalizeMoney(row.principal), normalizeMoney(acc.rows[0].accrued));
 
     await withTransaction(async (client) => {
       await client.query(
-        `INSERT INTO valuations (investment_id, value, note, created_by) VALUES ($1,$2,$3,$4)`,
-        [row.id, value, 'Closing valuation', req.user.id]
+        `UPDATE investments SET status='closed', closed_at=now() WHERE id=$1`, [row.id]
       );
-      await client.query(`UPDATE investments SET status='closed', closed_at=now() WHERE id=$1`, [row.id]);
       await client.query(
         `INSERT INTO ledger_entries (user_id, type, direction, amount, reference, memo, created_by)
          VALUES ($1,'investment_maturity','credit',$2,$3,$4,$5)`,
-        [row.user_id, value, `investment:${row.id}`,
+        [row.user_id, proceeds, `investment:${row.id}`,
          'Investment closed — proceeds returned to cash', req.user.id]
       );
     });
     await query(
       `INSERT INTO notifications (user_id, title, body) VALUES ($1,'Investment closed',$2)`,
-      [row.user_id, `Your investment #${row.id} was closed. Proceeds of $${value} are now in your cash balance.`]
+      [row.user_id, `Your investment #${row.id} was closed. Proceeds of $${proceeds} are now in your cash balance.`]
     );
-    await audit(req, 'investment.closed', 'investment', row.id, { value });
-    res.json({ ok: true });
+    await audit(req, 'investment.closed', 'investment', row.id, { proceeds });
+    res.json({ ok: true, proceeds });
   } catch (err) { next(err); }
 });
 
