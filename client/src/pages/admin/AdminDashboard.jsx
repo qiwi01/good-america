@@ -89,11 +89,6 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="disclosure mt-3">
-        <strong>Control note.</strong> Balances cannot be edited directly. Cash changes only through
-        confirmed deposits, approved withdrawals, and investment close-outs — each writing immutable
-        ledger entries recorded in the audit log.
-      </div>
     </>
   );
 }

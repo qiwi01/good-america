@@ -135,10 +135,10 @@ router.post('/positions/:id/top-up', requireAuth, requireVerified, async (req, r
 
     const inserted = await query(
       'INSERT INTO deposit_requests' +
-      ' (user_id, method, amount, reference, offering_id, term_months, rate_bps)' +
-      ' VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
+      ' (user_id, method, amount, reference, offering_id, term_months, rate_bps, top_up_for)' +
+      ' VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
       [req.user.id, method, amount, String(reference).trim(),
-        pos.offering_id, pos.term_months, pos.rate_bps]
+        pos.offering_id, pos.term_months, pos.rate_bps, pos.id]
     );
 
     await query(

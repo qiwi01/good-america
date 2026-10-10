@@ -76,10 +76,9 @@ export default function PublicLayout() {
             </div>
             <div>
               <h4>Investments</h4>
-              <Link to="/investments">Investment resources</Link>
-              <Link to="/disclosures">Risk disclosures</Link>
+              <Link to="/investments">Investment plans</Link>
               <Link to="/faqs">FAQs</Link>
-              <Link to="/contact">Investor questions</Link>
+              <Link to="/contact">Questions</Link>
             </div>
             <div>
               <h4>Accounts</h4>
@@ -90,12 +89,8 @@ export default function PublicLayout() {
             </div>
           </div>
           <div className="footer-legal">
-            <strong style={{ color: '#C5A66A' }}>Important disclosures.</strong> Nothing on this
-            website is an offer to sell or a solicitation of an offer to buy any security. Investment
-            returns are not guaranteed; you may lose some or all of your principal. Any investment
-            offering is made only by definitive offering documents issued by the identified operator.
-            Attorney advertising. Prior results do not guarantee a similar outcome. Contact the firm
-            for information about the firm's legal services, licensing, and jurisdictions.
+            Contact the firm for information about the firm's legal services, licensing, and
+            jurisdictions.
             <br />© {new Date().getFullYear()} Good America Law Firm. All rights reserved.
           </div>
         </div>

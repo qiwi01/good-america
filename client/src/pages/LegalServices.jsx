@@ -36,13 +36,6 @@ export default function LegalServices() {
             ))}
           </div>
 
-          <div className="disclosure mt-3">
-            <strong>Attorney advertising.</strong> The information on this website is for general
-            information only and is not legal advice. An attorney-client relationship is formed only
-            by a written engagement agreement. Prior results do not guarantee a similar outcome.
-            The firm practices only in jurisdictions where its attorneys are licensed.
-          </div>
-
           <div className="mt-3 flex-between">
             <span className="text-muted">Not sure which area fits your matter?</span>
             <Link to="/contact" className="btn btn-navy">Request a consultation</Link>

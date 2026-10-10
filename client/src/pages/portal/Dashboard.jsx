@@ -219,12 +219,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="disclosure mt-3">
-        <strong>How these numbers are produced.</strong> Cash balance, deposits, withdrawals and
-        investments are computed from an append-only ledger of recorded transactions. Unrealized P/L
-        is the difference between principal and the most recent recorded valuation. These figures are
-        records — not projections or guarantees of future returns.
-      </div>
     </>
   );
 }

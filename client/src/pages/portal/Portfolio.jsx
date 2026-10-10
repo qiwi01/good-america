@@ -111,11 +111,6 @@ export default function Portfolio() {
         </div>
       )}
 
-      <div className="disclosure mt-3">
-        <strong>Valuation notice.</strong> Values shown are the most recent recorded valuations for
-        each position. They are estimates for reporting purposes and are not cash available for
-        withdrawal until a position is closed. Returns are not guaranteed.
-      </div>
     </>
   );
 }

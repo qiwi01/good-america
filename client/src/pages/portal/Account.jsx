@@ -112,10 +112,6 @@ export default function Account() {
         </div>
       </div>
 
-      <div className="disclosure mt-3">
-        <strong>Security tips.</strong> Use a unique password of at least 10 characters, enable 2FA,
-        and never share your authentication codes. The firm will never ask for your password.
-      </div>
     </>
   );
 }

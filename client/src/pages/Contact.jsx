@@ -93,10 +93,6 @@ export default function Contact() {
                 information until an attorney-client relationship has been established.
               </p>
             </div>
-            <div className="disclosure mt-2">
-              <strong>Investor complaints</strong> can also be submitted from your client portal so
-              that a tracked, auditable record is created.
-            </div>
           </div>
         </div>
       </section>

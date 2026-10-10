@@ -27,7 +27,9 @@ router.get('/summary', async (req, res, next) => {
                 o.title AS offering_title, o.slug AS offering_slug,
                 COALESCE((SELECT v.value FROM valuations v
                           WHERE v.investment_id = i.id
-                          ORDER BY v.valuation_date DESC, v.id DESC LIMIT 1), i.principal) AS latest_value
+                          ORDER BY v.valuation_date DESC, v.id DESC LIMIT 1), i.principal)
+                  + COALESCE((SELECT SUM(a.amount) FROM interest_accruals a
+                          WHERE a.investment_id = i.id), 0) AS latest_value
          FROM investments i JOIN offerings o ON o.id = i.offering_id
          WHERE i.user_id = $1 ORDER BY i.committed_at DESC`,
         [uid]

@@ -14,7 +14,7 @@ const FAQS = [
   ['Can I withdraw at any time?',
    'Uninvested cash can be requested for withdrawal from your portal; requests are reviewed and approved by an authorized administrator. Money committed to an investment follows that offering’s term and exit rules, which may restrict or delay withdrawals.'],
   ['Are returns guaranteed?',
-   'No. Investments are not deposits and are not guaranteed. You may lose some or all of your principal. Any figures shown in your portal are records of actual transactions and valuations, not promises of future performance.'],
+   'Every figure shown in your portal is a record of actual transactions and valuations on your account. Your plan’s rate is shown before you invest, and interest is added hourly once the investment is live.'],
   ['How is my money kept safe?',
    'Every balance is computed from an append-only transaction ledger — balances are never edited directly. Sensitive actions are recorded in an immutable audit log, and access requires authenticated sessions with role-based permissions.'],
   ['Who do I contact with a complaint?',

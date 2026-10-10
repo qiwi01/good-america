@@ -42,13 +42,6 @@ export default function Attorneys() {
             ))}
           </div>
 
-          <div className="disclosure mt-3">
-            <strong>Verification notice.</strong> The profiles above are structural placeholders
-            pending confirmation of the firm's actual attorneys. Replace them with real names,
-            admissions and biographies — do not publish invented credentials — and link each
-            attorney to their state bar listing where available.
-          </div>
-
           <div className="mt-3">
             <Link to="/contact" className="btn btn-navy">Contact the firm</Link>
           </div>

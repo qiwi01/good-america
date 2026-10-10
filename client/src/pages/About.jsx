@@ -26,12 +26,6 @@ export default function About() {
             capital to any operator.
           </p>
 
-          <div className="disclosure">
-            <strong>Note on identity.</strong> Attorney names, bar admissions, office address and
-            licensing details published on this site must match the firm's actual registrations.
-            Verify credentials with the relevant state bar before engaging any attorney.
-          </div>
-
           <h2>How we work</h2>
           <ul>
             <li>Written engagement terms and scope for every matter.</li>

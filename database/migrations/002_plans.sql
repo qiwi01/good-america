@@ -13,7 +13,10 @@ ALTER TABLE offerings
 ALTER TABLE deposit_requests
   ADD COLUMN IF NOT EXISTS offering_id INTEGER REFERENCES offerings(id),
   ADD COLUMN IF NOT EXISTS term_months INTEGER,
-  ADD COLUMN IF NOT EXISTS rate_bps    INTEGER;
+  ADD COLUMN IF NOT EXISTS rate_bps    INTEGER,
+  -- Set when this deposit is a top-up to an EXISTING position. Confirming it must
+  -- increase that position's principal, not create a second position.
+  ADD COLUMN IF NOT EXISTS top_up_for  INTEGER REFERENCES investments(id);
 
 -- Position lifecycle:
 --   pending -> deposit confirmed, awaiting admin go-live (no interest yet)

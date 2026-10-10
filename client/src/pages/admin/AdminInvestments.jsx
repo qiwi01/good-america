@@ -90,11 +90,6 @@ export default function AdminInvestments() {
         </div>
       )}
 
-      <div className="disclosure mt-3">
-        <strong>Rule.</strong> Never attempt to “adjust a balance.” Value changes happen only via
-        recorded valuations (display) or close-outs (cash movement), both written to immutable
-        ledger entries with an audit record.
-      </div>
     </>
   );
 }

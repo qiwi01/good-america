@@ -91,11 +91,6 @@ export default function Transactions() {
         </table>
       </div>
 
-      <div className="disclosure mt-3">
-        <strong>Record integrity.</strong> Every entry above is written once to an append-only
-        ledger — entries cannot be edited or deleted, including by administrators. Your cash balance
-        is the sum of these entries.
-      </div>
     </>
   );
 }

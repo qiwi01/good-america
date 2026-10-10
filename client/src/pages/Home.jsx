@@ -1,41 +1,33 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../services/api.js';
 
 const CATEGORY_CARDS = [
   {
     num: '01',
-    title: 'Real estate',
-    to: '/investments/real-estate-portfolio',
-    text: 'Understand property ownership, rental income, valuation, liquidity, fees and risks before any capital is committed.'
+    title: 'Starter',
+    to: '/investments',
+    text: 'For first-time investors. Enter any amount from $100 to $999 and choose a term of 2 months to 5 years.'
   },
   {
     num: '02',
-    title: 'Private funds',
-    to: '/investments/private-funds',
-    text: 'Explore fund structures, the investment manager, underlying assets, eligibility, holding periods and possible loss of capital.'
+    title: 'Growth',
+    to: '/investments',
+    text: 'A larger rate for investments from $1,000 to $9,999, with interest compounding every hour.'
   },
   {
     num: '03',
-    title: 'Retirement & employee plans',
-    to: '/investments/retirement-plans',
-    text: 'Learn how 401(k) plans, employer matching, vesting and investment choices work — generally employer-sponsored arrangements.'
+    title: 'Premier',
+    to: '/investments',
+    text: 'Our strongest rate for investments from $10,000 to $99,999, plus a bonus for every year you hold.'
   },
   {
     num: '04',
-    title: 'Legal support for investors',
-    to: '/investments/legal-support-for-investors',
-    text: 'Review investment agreements, business formation, real estate transactions and securities-related legal work where qualified.'
+    title: 'How the rates work',
+    to: '/investments',
+    text: 'Bigger plans carry bigger rates, and every extra year adds to your effective rate. See your outcome before you commit.'
   }
 ];
 
 export default function Home() {
-  const [offerings, setOfferings] = useState([]);
-
-  useEffect(() => {
-    api.get('/investments').then((d) => setOfferings(d.offerings)).catch(() => setOfferings([]));
-  }, []);
-
   return (
     <>
       {/* 1–2. Hero with visible investment entry point */}
@@ -44,17 +36,13 @@ export default function Home() {
           <span className="hero-eyebrow">Legal Counsel · Investment Education</span>
           <h1>Clarity for Your Legal and Financial Decisions.</h1>
           <p className="lead">
-            Explore legal services, understand investment structures, and access transparent
-            information about the opportunities offered by properly identified and authorized entities.
+            Three investment plans, transparent rates and interest that compounds every hour.
+            Choose your plan, see exactly what you earn, and watch your investment grow.
           </p>
           <div className="hero-actions">
             <Link to="/investments" className="btn btn-gold">Explore Investment Opportunities</Link>
             <Link to="/legal-services" className="btn btn-outline-light">View Legal Services</Link>
           </div>
-          <p className="hero-note">
-            Investment availability and eligibility depend on the actual offering. Investments are not
-            deposits, are not bank guaranteed, and may lose value.
-          </p>
         </div>
       </section>
 
@@ -62,11 +50,11 @@ export default function Home() {
       <section className="section bg-white">
         <div className="container">
           <div className="section-head">
-            <span className="eyebrow">Investment Resources</span>
-            <h2>Explore Our Investment Resources</h2>
+            <span className="eyebrow">Investment Plans</span>
+            <h2>Three Simple Investment Plans</h2>
             <p>
-              Educational summaries of how each investment category works, what it costs, what can go
-              wrong, and who is eligible. Specific offerings are published only when documentation exists.
+              Pick your plan, enter any amount within its range, and choose a term. The bigger the
+              plan, the bigger the rate — and interest compounds every hour.
             </p>
           </div>
 
@@ -82,15 +70,6 @@ export default function Home() {
               </Link>
             ))}
           </div>
-
-          {offerings.length > 0 && (
-            <div className="disclosure mt-3">
-              <strong>Current offerings.</strong> {offerings.length} offering
-              {offerings.length > 1 ? 's are' : ' is'} published. Each offering page identifies the
-              operator, fees, risks, terms and eligibility before you commit any capital.{' '}
-              <Link to="/investments">Review all offerings →</Link>
-            </div>
-          )}
         </div>
       </section>
 
@@ -133,63 +112,46 @@ export default function Home() {
           <div className="section-head">
             <span className="eyebrow">How It Works</span>
             <h2>The Investment Process, Start to Finish</h2>
-            <p>A transparent, documented path from education to participation — with review steps at every stage.</p>
+            <p>Choose your plan, see your outcome, then invest in a few simple steps.</p>
           </div>
           <div className="steps">
             <div className="step">
-              <h3>Learn & review</h3>
-              <p className="text-muted">Read the offering, operator, fees, risks and eligibility. Ask questions before committing.</p>
+              <h3>Choose a plan</h3>
+              <p className="text-muted">Pick Starter, Growth or Premier and enter any amount within the plan's range.</p>
             </div>
             <div className="step">
-              <h3>Create your account</h3>
-              <p className="text-muted">Register, verify your email, and secure your account with two-factor authentication.</p>
+              <h3>Set your term</h3>
+              <p className="text-muted">Choose anywhere from 2 months to 5 years and see exactly what you earn.</p>
             </div>
             <div className="step">
-              <h3>Fund & invest</h3>
-              <p className="text-muted">Fund your account through an approved method. Deposits are credited after confirmation.</p>
+              <h3>Create your account &amp; pay</h3>
+              <p className="text-muted">Register, secure your account, then send your payment through your preferred method.</p>
             </div>
             <div className="step">
-              <h3>Track your records</h3>
-              <p className="text-muted">Monitor positions, valuations, statements and complete transaction history in your portal.</p>
+              <h3>Watch it grow</h3>
+              <p className="text-muted">Your investment is confirmed, goes live, and interest is added every hour.</p>
             </div>
-          </div>
-          <div className="disclosure mt-3">
-            <strong>Important.</strong> Every figure in your portal is derived from recorded ledger
-            transactions and valuations. Displayed valuations are estimates and are not cash available
-            for withdrawal until an investment is liquidated. Past performance does not guarantee
-            future results.
           </div>
         </div>
       </section>
 
-      {/* 6. Disclosures and operator information */}
+      {/* 6. Plan rates */}
       <section className="section bg-navy">
         <div className="container">
           <div className="grid grid-2">
             <div>
               <span className="text-gold" style={{ letterSpacing: '0.24em', fontSize: '0.75rem', textTransform: 'uppercase', fontWeight: 700 }}>
-                Disclosures
+                Three Plans
               </span>
-              <h2 style={{ color: '#fff' }}>Risk & Operator Disclosures</h2>
+              <h2 style={{ color: '#fff' }}>The More You Invest, The More You Earn</h2>
               <p style={{ color: '#C6CFDA' }}>
-                Each offering identifies the legal entity operating it, how returns are calculated, what
-                fees apply, when withdrawals are permitted, and what can go wrong — including the risk
-                of losing your entire investment.
+                Larger plans carry larger rates, and every extra year you hold adds to your effective
+                rate. Interest compounds hourly, so your balance grows all on its own.
               </p>
               <div className="hero-actions" style={{ marginTop: 10 }}>
-                <Link to="/disclosures" className="btn btn-gold">Read full disclosures</Link>
+                <Link to="/investments" className="btn btn-gold">Explore Investment Opportunities</Link>
                 <Link to="/faqs" className="btn btn-outline-light">Investor FAQs</Link>
               </div>
-            </div>
-            <div className="disclosure-dark">
-              <strong style={{ color: '#C5A66A' }}>Before you invest:</strong>
-              <ul style={{ margin: '10px 0 0', paddingLeft: 20, lineHeight: 1.9 }}>
-                <li>Confirm the operator's full legal name and details.</li>
-                <li>Read the offering documents and fee schedule.</li>
-                <li>Understand how returns are calculated and whether they are variable.</li>
-                <li>Know the risks, including loss of principal and limited liquidity.</li>
-                <li>Keep copies of all documents and communications.</li>
-              </ul>
             </div>
           </div>
         </div>

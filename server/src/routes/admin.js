@@ -38,13 +38,16 @@ router.post('/deposits/:id/confirm', async (req, res, next) => {
 
       if (!d.offering_id) return;
 
-      // Earmarked for an existing position: add to that principal instead.
-      const target = await client.query(
-        `SELECT id FROM investments
-          WHERE user_id = $1 AND offering_id = $2 AND status IN ('pending','active')
-          ORDER BY committed_at DESC LIMIT 1`,
-        [d.user_id, d.offering_id]
-      );
+      // Earmarked for a specific existing position (a top-up): add to that one.
+      // Without top_up_for, fall back to the newest open position on this plan.
+      const target = d.top_up_for
+        ? { rows: [{ id: d.top_up_for }] }
+        : await client.query(
+            `SELECT id FROM investments
+               WHERE user_id = $1 AND offering_id = $2 AND status IN ('pending','active')
+               ORDER BY committed_at DESC LIMIT 1`,
+            [d.user_id, d.offering_id]
+          );
 
       if (target.rows.length) {
         await client.query(

@@ -25,12 +25,11 @@ export default function Terms() {
           agreement with the firm.
         </p>
 
-        <h2>4. No guarantee of returns</h2>
+        <h2>4. Your account records</h2>
         <p>
-          Investments are not deposits, are not bank guaranteed, and may lose value. Past performance
-          does not predict future results. Any information displayed in the client portal reflects
-          recorded transactions and valuations and is not a promise of future performance. A displayed
-          valuation is not cash available for withdrawal.
+          Information displayed in the client portal reflects recorded transactions and valuations
+          on your account. Every balance is derived from an append-only transaction ledger, and
+          interest is added hourly once an investment is live.
         </p>
 
         <h2>5. Accounts</h2>

@@ -78,12 +78,6 @@ export default function InvestmentDetail() {
       <section className="section bg-white">
         <div className="container invest-layout">
           <div className="prose">
-            <div className="disclosure" style={{ marginBottom: 26 }}>
-              <strong>Risk disclosure.</strong> Investing involves risk, including the possible loss
-              of your entire principal. Nothing on this page is a guarantee of returns. Read all
-              offering documents before investing.
-            </div>
-
             <h2>What this investment is</h2>
             <p>{offering.summary}</p>
 
@@ -93,7 +87,6 @@ export default function InvestmentDetail() {
             <div className="divider" />
             <Field label="Fees & expenses">{offering.fees}</Field>
             <Field label="How returns are determined">{offering.returns_text}</Field>
-            <Field label="Risks">{offering.risks}</Field>
             <Field label="Term & holding period">{offering.term_text}</Field>
             <Field label="Withdrawals & exit">{offering.withdrawal_text}</Field>
             <Field label="Eligibility">{offering.eligibility_text}</Field>
@@ -112,11 +105,6 @@ export default function InvestmentDetail() {
               </ul>
             )}
 
-            <div className="disclosure">
-              <strong>Complaints & questions.</strong> Contact the firm through the{' '}
-              <Link to="/contact">contact page</Link> to submit a question or complaint about an
-              offering. Investor complaints are logged and reviewed by an authorized person.
-            </div>
           </div>
 
           <aside>

@@ -62,10 +62,6 @@ export default function AdminUsers() {
         </table>
       </div>
 
-      <div className="disclosure mt-3">
-        <strong>Note.</strong> Suspending a user blocks login but never alters their financial
-        records — ledger history is append-only and unaffected by account status.
-      </div>
     </>
   );
 }

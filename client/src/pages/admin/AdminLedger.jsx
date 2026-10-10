@@ -95,10 +95,6 @@ export default function AdminLedger() {
         </div>
       )}
 
-      <div className="disclosure mt-3">
-        <strong>Integrity.</strong> Both tables are append-only at the database level — UPDATE and
-        DELETE are rejected by trigger, for administrators included.
-      </div>
     </>
   );
 }

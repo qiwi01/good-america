@@ -44,10 +44,6 @@ export default function Insights() {
 
       <section className="section bg-white">
         <div className="container">
-          <div className="disclosure" style={{ marginBottom: 30 }}>
-            Articles are general information, not legal or investment advice, and do not create an
-            attorney-client relationship.
-          </div>
           <div className="grid grid-3">
             {ARTICLES.map((a) => (
               <article key={a.title} className="card">

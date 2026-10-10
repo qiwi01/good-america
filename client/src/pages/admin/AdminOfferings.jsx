@@ -114,11 +114,6 @@ export default function AdminOfferings() {
         </table>
       </div>
 
-      <div className="disclosure mt-3">
-        <strong>Publishing rule.</strong> Only publish an offering once its operator identity, fee
-        schedule, risk disclosures and documents are final and legally reviewed. Draft offerings are
-        invisible to the public.
-      </div>
     </>
   );
 }
