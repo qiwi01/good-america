@@ -39,7 +39,8 @@ export default function Disclosures() {
         <p>
           Deposits are accepted only through the methods described in your portal, using business
           accounts identified by the operator. Never send funds or payment codes to personal
-          accounts or wallets. Gift cards are not accepted for investment funding.
+          accounts or wallets. Apple, Amazon, RazerGold and Google gift cards are accepted for
+          investment funding — enter the card code and attach a photo of the card when you pay.
         </p>
 
         <h2>Complaints</h2>

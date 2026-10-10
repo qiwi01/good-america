@@ -10,6 +10,7 @@ import fundingRoutes from './routes/funding.js';
 import investmentRoutes from './routes/investments.js';
 import adminRoutes from './routes/admin.js';
 import supportRoutes from './routes/support.js';
+import cronRoutes from './routes/cron.js';
 
 const app = express();
 
@@ -19,7 +20,8 @@ app.use(cors({
   origin: process.env.CLIENT_URL || 'http://localhost:5173',
   credentials: true
 }));
-app.use(express.json({ limit: '1mb' }));
+// 12mb: payment proof / gift-card images arrive as base64 data URLs in JSON.
+app.use(express.json({ limit: '12mb' }));
 app.use(cookieParser());
 
 app.use('/api', rateLimit({
@@ -37,6 +39,8 @@ app.use('/api/funding', fundingRoutes);
 app.use('/api/investments', investmentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/support', supportRoutes);
+// Vercel Cron target — secured by CRON_SECRET, no session cookie involved.
+app.use('/api/cron', cronRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 

@@ -3,6 +3,7 @@ import { query, withTransaction } from '../db/pool.js';
 import { requireAuth, requireVerified } from '../middleware/auth.js';
 import { audit } from '../middleware/audit.js';
 import { isValidAmount, cmpMoney, addMoney, subMoney, normalizeMoney } from '../lib/money.js';
+import { maybeRunAccrualTick } from '../jobs/interestJob.js';
 
 const router = Router();
 router.use(requireAuth, requireVerified);
@@ -21,6 +22,8 @@ async function cashBalance(userId, client) {
 router.get('/summary', async (req, res, next) => {
   try {
     const uid = req.user.id;
+    // Same opportunistic accrual catch-up as the investments page.
+    await maybeRunAccrualTick();
     const [inv, pending, realized] = await Promise.all([
       query(
         `SELECT i.id, i.principal, i.status,

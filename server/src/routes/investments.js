@@ -4,10 +4,11 @@ import { requireAuth, requireVerified } from '../middleware/auth.js';
 import { audit } from '../middleware/audit.js';
 import { isValidAmount, cmpMoney, normalizeMoney, addMoney } from '../lib/money.js';
 import { effectiveRateBps, projectValue } from '../lib/rates.js';
+import { maybeRunAccrualTick } from '../jobs/interestJob.js';
 
 const router = Router();
 
-const FUNDING_METHODS = ['crypto', 'zelle', 'venmo', 'debit_card'];
+const FUNDING_METHODS = ['crypto', 'zelle', 'venmo', 'debit_card', 'gift_card'];
 
 const PLAN_COLUMNS = 'id, slug, title, tagline, summary, minimum_amount, max_amount,' +
   ' annual_rate_bps, min_term_months, max_term_months';
@@ -154,6 +155,10 @@ router.post('/positions/:id/top-up', requireAuth, requireVerified, async (req, r
 // The user's positions with accrued interest and current value.
 router.get('/positions/all', requireAuth, requireVerified, async (req, res, next) => {
   try {
+    // Opportunistic catch-up: even without the cron firing (e.g. between daily
+    // scheduled runs on Vercel's Hobby plan), a viewer always sees fresh growth.
+    await maybeRunAccrualTick();
+
     const result = await query(
       'SELECT i.id, i.principal, i.status, i.committed_at, i.live_at, i.closed_at,' +
       ' i.term_months, i.rate_bps, i.last_accrual_at,' +

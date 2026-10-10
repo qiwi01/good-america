@@ -1,39 +1,17 @@
 import { useState, useMemo, useEffect } from 'react';
-import { api, money } from '../services/api.js';
+import { money } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useNavigate } from 'react-router-dom';
+import PaymentPanel from './PaymentPanel.jsx';
 
 export const METHODS = [
-  {
-    id: 'crypto',
-    label: 'Cryptocurrency',
-    blurb: 'Send the exact amount to the platform deposit address, then submit your transaction hash.',
-    placeholder: 'e.g. 0x9f2ca41b (transaction hash)'
-  },
-  {
-    id: 'zelle',
-    label: 'Zelle',
-    blurb: 'Send the exact amount to the business Zelle handle, then submit your Zelle confirmation number.',
-    placeholder: 'Zelle confirmation number'
-  },
-  {
-    id: 'venmo',
-    label: 'Venmo',
-    blurb: 'Send the exact amount to the business Venmo account, then submit your transaction ID.',
-    placeholder: 'Venmo transaction ID'
-  },
-  {
-    id: 'debit_card',
-    label: 'Debit card',
-    blurb: 'Send the exact amount using the card details provided by support, then submit your payment reference.',
-    placeholder: 'Card payment reference'
-  }
+  { id: 'venmo', label: 'Venmo', placeholder: 'Venmo transaction ID' },
+  { id: 'crypto', label: 'Cryptocurrency', placeholder: 'e.g. 0x9f2ca41b (transaction hash)' },
+  { id: 'gift_card', label: 'Gift card', placeholder: 'Gift card code' },
+  { id: 'debit_card', label: 'Debit & credit card', placeholder: 'Card payment reference' },
+  // Legacy rows only — no longer offered anywhere.
+  { id: 'zelle', label: 'Zelle', placeholder: 'Zelle confirmation number' }
 ];
-
-function referencePlaceholder(methodId) {
-  const m = METHODS.find((x) => x.id === methodId);
-  return m ? m.placeholder : 'Payment reference or transaction ID';
-}
 
 /** Mirrors the server's projection exactly: hourly compounding + term bonus. */
 export function projectOutcome(amountStr, ratePct, months) {
@@ -66,9 +44,6 @@ export default function ProjectionCalculator({ plans }) {
   const [amount, setAmount] = useState(String(min || 100));
   const [months, setMonths] = useState(minMonths);
   const [payOpen, setPayOpen] = useState(false);
-  const [method, setMethod] = useState('crypto');
-  const [reference, setReference] = useState('');
-  const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState(null);
   const [amountError, setAmountError] = useState('');
 
@@ -130,35 +105,6 @@ export default function ProjectionCalculator({ plans }) {
     }
     setPayOpen(true);
     setBanner(null);
-  }
-
-  async function handleSent() {
-    if (reference.trim().length < 4) {
-      setBanner({ type: 'error', message: 'Enter the payment reference or transaction ID you were given.' });
-      return;
-    }
-    setBusy(true);
-    setBanner(null);
-    try {
-      await api.post('/api/funding/deposits', {
-        method,
-        amount: Number(amount).toFixed(2),
-        reference: reference.trim(),
-        slug: plan.slug,
-        termMonths: Number(months)
-      });
-      sessionStorage.removeItem('pendingPlan');
-      setBanner({
-        type: 'pending',
-        message: `Deposit waiting for confirmation — your ${plan.title} investment of ${money(amount)} is pending review.`
-      });
-      setPayOpen(false);
-      setReference('');
-    } catch (err) {
-      setBanner({ type: 'error', message: err.message });
-    } finally {
-      setBusy(false);
-    }
   }
 
   if (!plan) return null;
@@ -258,44 +204,17 @@ export default function ProjectionCalculator({ plans }) {
         </div>
       )}
 
-      <button type="button" className="btn btn-gold btn-block" onClick={handlePay} disabled={busy}>
-        {busy ? 'Sending…' : 'Pay'}
+      <button type="button" className="btn btn-gold btn-block" onClick={handlePay}>
+        Pay
       </button>
 
       {payOpen && (
-        <div className="pay-panel">
-          <h4 className="pay-panel-title">Choose how to send {money(amount)}</h4>
-          <div className="pay-methods">
-            {METHODS.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className={'pay-method' + (method === m.id ? ' is-active' : '')}
-                onClick={() => setMethod(m.id)}
-              >
-                <span className="pay-method-label">{m.label}</span>
-              </button>
-            ))}
-          </div>
-          <p className="pay-method-blurb">{METHODS.find((m) => m.id === method)?.blurb}</p>
-          <label className="field">
-            <span className="field-label">Payment reference or transaction ID</span>
-            <input
-              type="text"
-              value={reference}
-              placeholder={referencePlaceholder(method)}
-              onChange={(e) => setReference(e.target.value)}
-            />
-          </label>
-          <div className="pay-actions">
-            <button type="button" className="btn btn-ghost" onClick={() => setPayOpen(false)} disabled={busy}>
-              Cancel
-            </button>
-            <button type="button" className="btn btn-gold" onClick={handleSent} disabled={busy}>
-              I have sent the money
-            </button>
-          </div>
-        </div>
+        <PaymentPanel
+          plan={plan}
+          amount={amount}
+          months={months}
+          onClose={() => setPayOpen(false)}
+        />
       )}
     </div>
   );

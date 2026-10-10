@@ -9,7 +9,7 @@ export default function Funding() {
   const [deposits, setDeposits] = useState([]);
   const [withdrawals, setWithdrawals] = useState([]);
   const [bal, setBal] = useState('0.00');
-  const [dep, setDep] = useState({ method: 'zelle', amount: '', reference: '' });
+  const [dep, setDep] = useState({ method: 'venmo', amount: '', reference: '' });
   const [wd, setWd] = useState({ amount: '', destination: '' });
   const [msg, setMsg] = useState({});
 
@@ -62,7 +62,7 @@ export default function Funding() {
 
       <div className="disclosure" style={{ marginBottom: 24 }}>
         <strong>Payment safety.</strong> {note} Never send funds to personal accounts or wallets —
-        only to the business instructions shown with your request. Gift cards are not accepted.
+        only to the business instructions shown with your request.
       </div>
 
       <div className="grid grid-2">
@@ -73,7 +73,9 @@ export default function Funding() {
               <div>
                 <label htmlFor="dmethod">Method</label>
                 <select id="dmethod" value={dep.method} onChange={(e) => setDep({ ...dep, method: e.target.value })}>
-                  {methods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+                  {/* Gift cards are paid through the investments payment panel,
+                      which collects the card type and photo; card processing is off. */}
+                  {methods.filter((m) => m.available !== false && m.key !== 'gift_card').map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
                 </select>
               </div>
               <div>

@@ -5,6 +5,7 @@ export default function AdminQueues() {
   const [queues, setQueues] = useState({ deposits: [], withdrawals: [] });
   const [reasons, setReasons] = useState({});
   const [state, setState] = useState({});
+  const [proofs, setProofs] = useState({}); // deposit id -> attachments
 
   const load = () => api.get('/admin/queues').then(setQueues).catch((e) => setState({ err: e.message }));
   useEffect(() => { load(); }, []);
@@ -16,6 +17,18 @@ export default function AdminQueues() {
       load();
       const past = { confirm: 'confirmed', reject: 'rejected', approve: 'approved' }[action] || action;
       setState({ ok: `Request #${id} ${past}.` });
+    } catch (err) { setState({ err: err.message }); }
+  };
+
+  // Fetch and toggle the proof images the user attached to a deposit.
+  const toggleProofs = async (id) => {
+    if (proofs[id]) {
+      setProofs((p) => ({ ...p, [id]: undefined }));
+      return;
+    }
+    try {
+      const d = await api.get(`/admin/deposits/${id}/attachments`);
+      setProofs((p) => ({ ...p, [id]: d.attachments || [] }));
     } catch (err) { setState({ err: err.message }); }
   };
 
@@ -42,8 +55,27 @@ export default function AdminQueues() {
                 <strong>#{d.id} — {d.first_name} {d.last_name}</strong>{' '}
                 <span className="text-muted">({d.email})</span>
                 <div className="text-muted" style={{ fontSize: '0.86rem' }}>
-                  {money(d.amount)} via {d.method} · ref: {d.reference} · {fmtDate(d.created_at)}
+                  {money(d.amount)} via {d.method}{d.gift_card_type ? ` (${d.gift_card_type})` : ''} · ref: {d.reference} · {fmtDate(d.created_at)}
+                  {d.plan_title ? ` · ${d.plan_title} ${d.term_months}mo` : ''}
                 </div>
+                {Number(d.attachment_count) > 0 && (
+                  <button
+                    className="btn btn-outline btn-sm"
+                    style={{ marginTop: 8 }}
+                    onClick={() => toggleProofs(d.id)}
+                  >
+                    {proofs[d.id] ? 'Hide proof image' : `View proof image (${d.attachment_count})`}
+                  </button>
+                )}
+                {proofs[d.id] && proofs[d.id].length > 0 && (
+                  <div className="proof-grid">
+                    {proofs[d.id].map((a) => (
+                      <a key={a.id} href={a.data} target="_blank" rel="noreferrer">
+                        <img src={a.data} alt={`Proof for deposit #${d.id}`} />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <button className="btn btn-gold btn-sm" disabled={state.busy === `deposits-${d.id}`}
@@ -66,7 +98,8 @@ export default function AdminQueues() {
         ))}
         <p className="hint">
           Confirm only after verifying the funds actually arrived in the business account (check the
-          crypto transaction on-chain, the Zelle/Venmo receipt, or card settlement).
+          crypto transaction on-chain, the Venmo receipt, or redeem the gift card code) and review
+          any proof image the user attached.
         </p>
       </div>
 

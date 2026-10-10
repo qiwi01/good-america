@@ -210,7 +210,9 @@ router.get('/queues', async (req, res, next) => {
     const [deposits, withdrawals] = await Promise.all([
       query(
         `SELECT d.*, u.email, u.first_name, u.last_name,
-                o.title AS plan_title, o.slug AS plan_slug
+                o.title AS plan_title, o.slug AS plan_slug,
+                (SELECT COUNT(*) FROM deposit_attachments a
+                  WHERE a.deposit_id = d.id) AS attachment_count
            FROM deposit_requests d
            JOIN users u ON u.id = d.user_id
            LEFT JOIN offerings o ON o.id = d.offering_id
@@ -305,6 +307,21 @@ router.post('/investments/:id/close', async (req, res, next) => {
     );
     await audit(req, 'investment.closed', 'investment', row.id, { proceeds });
     res.json({ ok: true, proceeds });
+  } catch (err) { next(err); }
+});
+
+// Proof images submitted with a deposit (payment receipt / gift card photo).
+// Base64 data URLs, returned only to admins reviewing the queue.
+router.get('/deposits/:id/attachments', async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT a.id, a.mime, a.data, a.created_at
+         FROM deposit_attachments a
+        WHERE a.deposit_id = $1
+        ORDER BY a.id`,
+      [req.params.id]
+    );
+    res.json({ attachments: rows });
   } catch (err) { next(err); }
 });
 

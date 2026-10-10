@@ -193,7 +193,9 @@ function PositionCard({ position: p, onDone }) {
               <label className="field">
                 <span className="field-label">Payment method</span>
                 <select value={topUpMethod} onChange={(e) => setTopUpMethod(e.target.value)}>
-                  {METHODS.map((m) => (
+                  {/* Gift cards need the type + photo flow, which lives on the
+                      main payment panel; card processing is unavailable. */}
+                  {METHODS.filter((m) => m.id === 'venmo' || m.id === 'crypto').map((m) => (
                     <option key={m.id} value={m.id}>{m.label}</option>
                   ))}
                 </select>

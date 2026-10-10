@@ -9,92 +9,151 @@ import { cashBalance } from './account.js';
 const router = Router();
 router.use(requireAuth, requireVerified);
 
-const METHODS = ['crypto', 'zelle', 'venmo', 'debit_card'];
+// Accepted methods. 'zelle' remains valid for legacy rows but is no longer offered.
+const METHODS = ['venmo', 'crypto', 'gift_card', 'debit_card', 'zelle'];
+const GIFT_CARD_TYPES = ['apple', 'amazon', 'razergold', 'google'];
 
 // Funding instructions come from configuration, never hardcoded personal accounts.
+// Venmo/crypto display details are env-configured (see server/.env.example).
 const FUNDING_CONFIG = {
-  crypto: {
-    label: 'Cryptocurrency',
-    instruction: 'Transfer the exact amount to the platform deposit address shown after you submit your request. Include your reference code in the transfer memo when the network supports it. Deposits are credited after network confirmation and administrator review.'
-  },
-  zelle: {
-    label: 'Zelle',
-    instruction: 'Send the exact amount to the firm business Zelle recipient shown after you submit your request, including your reference code in the memo. Do not send funds to any personal account.'
-  },
   venmo: {
     label: 'Venmo',
-    instruction: 'Send the exact amount to the firm business Venmo handle shown after you submit your request, including your reference code in the note. Do not send funds to any personal account.'
+    details: [
+      { label: 'Venmo handle', value: process.env.VENMO_HANDLE || 'Provided after you submit your request' },
+      { label: 'Include in note', value: 'your payment reference code' }
+    ],
+    instruction: 'Send the exact amount to the firm business Venmo handle above, including your reference code in the note. Do not send funds to any personal account.'
+  },
+  crypto: {
+    label: 'Cryptocurrency',
+    details: [
+      { label: 'Address', value: process.env.CRYPTO_ADDRESS || 'Provided after you submit your request' },
+      { label: 'Network', value: process.env.CRYPTO_NETWORK || 'USDT (TRC-20)' },
+      { label: 'Memo', value: 'your payment reference code' }
+    ],
+    instruction: 'Transfer the exact amount to the deposit address above. Include your reference code in the transfer memo when the network supports it.'
+  },
+  gift_card: {
+    label: 'Gift card',
+    details: [
+      { label: 'Accepted types', value: 'Apple, Amazon, RazerGold, Google' },
+      { label: 'What to send', value: 'the gift card code and a photo of the card' }
+    ],
+    instruction: 'Choose your gift card type, enter the card code, and attach a photo of the card. The card code and photo are sent to an administrator for review.'
   },
   debit_card: {
-    label: 'Debit card',
-    instruction: 'Enter your reference code with your card payment through the firm payment page. Card payments are credited after the payment provider confirms settlement and administrator review.'
+    label: 'Debit & credit card',
+    available: false,
+    details: [],
+    instruction: 'Server is unavailable for now.'
   }
 };
 
 router.get('/methods', (req, res) => {
   res.json({
     methods: Object.entries(FUNDING_CONFIG).map(([key, m]) => ({ key, ...m })),
-    note: 'Deposits are credited to your account only after funds are received and confirmed by an authorized administrator. Gift cards are not accepted for investment funding.'
+    note: 'Deposits are credited to your account only after funds are received and confirmed by an authorized administrator.'
   });
 });
 
+
 router.post('/deposits', async (req, res, next) => {
   try {
-    const { method, amount, reference, slug, termMonths } = req.body || {};
+    const { method, amount, reference, slug, termMonths, giftCardType, image } = req.body || {};
     if (!METHODS.includes(method)) return res.status(400).json({ error: 'Invalid funding method' });
+    if (method === 'debit_card') {
+      return res.status(503).json({ error: 'Server is unavailable for now.' });
+    }
     if (!isValidAmount(amount) || cmpMoney(amount, '0.00') <= 0) {
       return res.status(400).json({ error: 'Enter a valid amount (e.g. 500.00)' });
     }
     if (!reference || String(reference).trim().length < 4) {
       return res.status(400).json({ error: 'Payment reference or transaction ID is required' });
     }
-    if (!slug) return res.status(400).json({ error: 'Select an investment plan' });
 
-    // Lock the plan's amount band, term and rate onto the request now, so an
-    // admin confirming the deposit later always applies the same terms.
-    const plan = await query(
-      `SELECT id, title, minimum_amount, max_amount, annual_rate_bps,
-              min_term_months, max_term_months
-         FROM offerings WHERE slug = $1 AND status = 'published'`,
-      [String(slug)]
-    );
-    if (!plan.rows.length) return res.status(404).json({ error: 'Plan not found' });
-    const p = plan.rows[0];
-
-    const min = normalizeMoney(p.minimum_amount);
-    const max = p.max_amount ? normalizeMoney(p.max_amount) : null;
-    if (cmpMoney(amount, min) < 0) {
-      return res.status(400).json({ error: `Minimum for the ${p.title} plan is $${min}` });
-    }
-    if (max && cmpMoney(amount, max) > 0) {
-      return res.status(400).json({ error: `Maximum for the ${p.title} plan is $${max}` });
+    if (method === 'gift_card') {
+      if (!GIFT_CARD_TYPES.includes(String(giftCardType || '').toLowerCase())) {
+        return res.status(400).json({ error: 'Choose a gift card type: Apple, Amazon, RazerGold or Google' });
+      }
     }
 
-    const months = Number(termMonths);
-    const minM = p.min_term_months ?? 2;
-    const maxM = p.max_term_months ?? 60;
-    if (!Number.isInteger(months) || months < minM || months > maxM) {
-      return res.status(400).json({ error: `Term must be between ${minM} and ${maxM} months` });
+    // Proof image (payment receipt / gift card photo): an optional data URL.
+    let imageData = null;
+    let imageMime = null;
+    if (image) {
+      const match = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(image));
+      if (!match) return res.status(400).json({ error: 'Unsupported image — use a JPEG, PNG or WebP photo' });
+      if (match[2].length > 8_000_000) {
+        return res.status(400).json({ error: 'Image is too large — maximum 6 MB' });
+      }
+      imageMime = match[1].replace('jpg', 'jpeg');
+      imageData = String(image);
     }
 
-    const rateBps = effectiveRateBps(p.annual_rate_bps, months);
+    // A deposit may fund a specific plan (the investments page always sends one)
+    // or be a plain cash deposit from the portal (no slug).
+    let p = null;
+    let months = null;
+    let rateBps = null;
+    if (slug) {
+      // Lock the plan's amount band, term and rate onto the request now, so an
+      // admin confirming the deposit later always applies the same terms.
+      const plan = await query(
+        `SELECT id, title, minimum_amount, max_amount, annual_rate_bps,
+                min_term_months, max_term_months
+           FROM offerings WHERE slug = $1 AND status = 'published'`,
+        [String(slug)]
+      );
+      if (!plan.rows.length) return res.status(404).json({ error: 'Plan not found' });
+      p = plan.rows[0];
 
-    const { rows } = await query(
-      `INSERT INTO deposit_requests
-         (user_id, method, amount, reference, instructions, offering_id, term_months, rate_bps)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [req.user.id, method, amount, String(reference).trim(),
-       FUNDING_CONFIG[method].instruction, p.id, months, rateBps]
-    );
+      const min = normalizeMoney(p.minimum_amount);
+      const max = p.max_amount ? normalizeMoney(p.max_amount) : null;
+      if (cmpMoney(amount, min) < 0) {
+        return res.status(400).json({ error: `Minimum for the ${p.title} plan is $${min}` });
+      }
+      if (max && cmpMoney(amount, max) > 0) {
+        return res.status(400).json({ error: `Maximum for the ${p.title} plan is $${max}` });
+      }
+
+      months = Number(termMonths);
+      const minM = p.min_term_months ?? 2;
+      const maxM = p.max_term_months ?? 60;
+      if (!Number.isInteger(months) || months < minM || months > maxM) {
+        return res.status(400).json({ error: `Term must be between ${minM} and ${maxM} months` });
+      }
+      rateBps = effectiveRateBps(p.annual_rate_bps, months);
+    }
+
+    const cfg = FUNDING_CONFIG[method];
+    const { rows } = await withTransaction(async (client) => {
+      const inserted = await client.query(
+        `INSERT INTO deposit_requests
+           (user_id, method, amount, reference, instructions, offering_id, term_months, rate_bps, gift_card_type)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+        [req.user.id, method, amount, String(reference).trim(),
+         cfg.instruction, p ? p.id : null, months, rateBps,
+         method === 'gift_card' ? String(giftCardType).toLowerCase() : null]
+      );
+      if (imageData) {
+        await client.query(
+          `INSERT INTO deposit_attachments (deposit_id, mime, data) VALUES ($1,$2,$3)`,
+          [inserted.rows[0].id, imageMime, imageData]
+        );
+      }
+      return inserted;
+    });
     await query(
       `INSERT INTO notifications (user_id, title, body)
        VALUES ($1, 'Deposit request received', $2)`,
-      [req.user.id, `Your ${FUNDING_CONFIG[method].label} deposit of $${amount} for the ${p.title} plan is pending review.`]
+      [req.user.id, `Your ${cfg.label} deposit of $${amount}${p ? ` for the ${p.title} plan` : ''} is pending review.`]
     );
-    await audit(req, 'deposit.requested', 'deposit', rows[0].id, { method, amount, plan: p.title });
+    await audit(req, 'deposit.requested', 'deposit', rows[0].id, {
+      method, amount, plan: p ? p.title : null, giftCardType: method === 'gift_card' ? giftCardType : null, hasImage: Boolean(imageData)
+    });
     res.status(201).json({
       deposit: { ...rows[0], amount: normalizeMoney(rows[0].amount) },
-      plan: { title: p.title, months, rateBps }
+      plan: p ? { title: p.title, months, rateBps } : null
     });
   } catch (err) { next(err); }
 });
