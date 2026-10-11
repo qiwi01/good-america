@@ -77,7 +77,7 @@ router.get('/quote', async (req, res, next) => {
       return res.status(400).json({ error: 'Term must be between ' + minM + ' and ' + maxM + ' months' });
     }
 
-    const projection = projectValue(amount, effectiveRateBps(plan.annual_rate_bps, months), months);
+    const projection = projectValue(amount, effectiveRateBps(plan.annual_rate_bps), months);
     res.json({
       plan: plan.title,
       slug: plan.slug,

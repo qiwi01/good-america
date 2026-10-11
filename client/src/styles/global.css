@@ -1239,3 +1239,95 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   gap: 10px;
   justify-content: flex-end;
 }
+
+/* ── Remove default blue tap/focus highlight on buttons & links ───────── */
+button, a, .btn, .pay-method, .crypto-net, .gift-type, .plan-card, .plan-tab {
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:focus, .btn:active, button:focus, button:active {
+  outline: none;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ── Payment modal ────────────────────────────────────────────────────── */
+.pay-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.pay-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 22, 34, 0.6);
+  backdrop-filter: blur(2px);
+}
+.pay-modal-body {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: pay-modal-in 0.16s ease;
+}
+@keyframes pay-modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+.pay-modal .pay-panel {
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+  border-radius: 12px;
+}
+
+/* Header actions wrap instead of overflowing on small screens. */
+.pay-panel-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Space between the upload-image action and the Deposit sent button. */
+.pay-flow .pay-actions {
+  margin-bottom: 16px;
+}
+
+/* ── Crypto address: bigger, bolder, with copy button ─────────────────── */
+.pay-address-row { align-items: flex-start; }
+.pay-address-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+.pay-address {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--navy);
+  letter-spacing: 0.01em;
+  word-break: break-all;
+}
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  background: #fbf7ee;
+  color: var(--navy);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.copy-btn:hover { background: var(--gold); color: #fff; }

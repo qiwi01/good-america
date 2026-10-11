@@ -3,27 +3,27 @@ import { Link } from 'react-router-dom';
 const CATEGORY_CARDS = [
   {
     num: '01',
-    title: 'Starter',
+    title: 'Starter — Energy & oil',
     to: '/investments',
-    text: 'For first-time investors. Enter any amount from $100 to $999 and choose a term of 2 months to 5 years.'
+    text: 'Invest from $100 in energy and oil ventures that earn monthly dividends as production and fuel revenues come in. Earns 6% per month, compounding hourly.'
   },
   {
     num: '02',
-    title: 'Growth',
+    title: 'Growth — Real estate',
     to: '/investments',
-    text: 'A larger rate for investments from $1,000 to $9,999, with interest compounding every hour.'
+    text: 'Invest from $1,000 in income-producing real estate. Your money earns dividends from tenant rent and property value gains — 10% per month, compounding hourly.'
   },
   {
     num: '03',
-    title: 'Premier',
+    title: 'Premier — Crypto mining',
     to: '/investments',
-    text: 'Our strongest rate for investments from $10,000 to $99,999, plus a bonus for every year you hold.'
+    text: 'Invest from $10,000 in cryptocurrency mining. Mining hardware generates digital coins that are converted into dividends — our highest rate, 12% per month.'
   },
   {
     num: '04',
     title: 'How the rates work',
     to: '/investments',
-    text: 'Bigger plans carry bigger rates, and every extra year adds to your effective rate. See your outcome before you commit.'
+    text: 'The bigger the plan, the bigger the monthly rate — 6%, 10% or 12%. Interest compounds every hour and is paid as dividends over a term of 2 months to 3 years.'
   }
 ];
 
@@ -33,11 +33,12 @@ export default function Home() {
       {/* 1–2. Hero with visible investment entry point */}
       <section className="hero">
         <div className="container">
-          <span className="hero-eyebrow">Legal Counsel · Investment Education</span>
+          <span className="hero-eyebrow">Legal Counsel · Investment</span>
           <h1>Clarity for Your Legal and Financial Decisions.</h1>
           <p className="lead">
-            Three investment plans, transparent rates and interest that compounds every hour.
-            Choose your plan, see exactly what you earn, and watch your investment grow.
+            Three investment plans in real estate, energy &amp; oil, and crypto mining — with monthly
+            rates up to 12% and interest that compounds every hour. Choose your plan, see exactly
+            what you earn, and watch your investment grow.
           </p>
           <div className="hero-actions">
             <Link to="/investments" className="btn btn-gold">Explore Investment Opportunities</Link>
@@ -53,8 +54,9 @@ export default function Home() {
             <span className="eyebrow">Investment Plans</span>
             <h2>Three Simple Investment Plans</h2>
             <p>
-              Pick your plan, enter any amount within its range, and choose a term. The bigger the
-              plan, the bigger the rate — and interest compounds every hour.
+              Pick your plan, enter any amount within its range, and choose a term from 2 months to
+              3 years. The bigger the plan, the bigger the monthly rate — and interest compounds
+              every hour.
             </p>
           </div>
 
@@ -121,7 +123,7 @@ export default function Home() {
             </div>
             <div className="step">
               <h3>Set your term</h3>
-              <p className="text-muted">Choose anywhere from 2 months to 5 years and see exactly what you earn.</p>
+              <p className="text-muted">Choose anywhere from 2 months to 3 years and see exactly what you earn.</p>
             </div>
             <div className="step">
               <h3>Create your account &amp; pay</h3>
@@ -145,8 +147,9 @@ export default function Home() {
               </span>
               <h2 style={{ color: '#fff' }}>The More You Invest, The More You Earn</h2>
               <p style={{ color: '#C6CFDA' }}>
-                Larger plans carry larger rates, and every extra year you hold adds to your effective
-                rate. Interest compounds hourly, so your balance grows all on its own.
+                Larger plans carry larger monthly rates — 6%, 10% or 12% — paid out as dividends.
+                Interest compounds hourly, so your balance grows all on its own over a term of up
+                to 3 years.
               </p>
               <div className="hero-actions" style={{ marginTop: 10 }}>
                 <Link to="/investments" className="btn btn-gold">Explore Investment Opportunities</Link>

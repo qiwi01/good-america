@@ -64,8 +64,8 @@ export default function Investments() {
             Three plans. The more you invest, the more you earn.
           </h1>
           <p className="lead">
-            Choose a plan, enter any amount within its range, and pick a term from 2 months to 5
-            years. Bigger plans carry bigger rates, and longer terms earn more.
+            Choose a plan, enter any amount within its range, and pick a term from 2 months to 3
+            years. Bigger plans carry bigger monthly rates — and interest compounds every hour.
           </p>
         </div>
       </section>
@@ -107,8 +107,8 @@ export default function Investments() {
 
               <h2 className="plans-heading">Choose your plan</h2>
               <p className="plans-sub">
-                Three tiers. The more you invest, the bigger the rate — and the longer you hold,
-                the more you earn.
+                Three tiers across real estate, energy &amp; oil, and cryptocurrency mining. The more
+                you invest, the bigger the monthly rate — and the longer you hold, the more you earn.
               </p>
               <div className="plan-cards">
                 {plans.map((p, i) => (
@@ -125,7 +125,7 @@ export default function Investments() {
                     <span className="plan-card-sector">{SECTOR_LABEL[p.sector] || p.sector}</span>
                     <h3>{p.title}</h3>
                     <p className="plan-card-rate">{p.rate.toFixed(0)}%</p>
-                    <p className="plan-card-rate-label">base annual rate</p>
+                    <p className="plan-card-rate-label">base monthly rate</p>
                     <p className="plan-card-band">
                       {money(p.minAmount)} – {p.maxAmount ? money(p.maxAmount) : 'no limit'}
                     </p>
@@ -143,8 +143,8 @@ export default function Investments() {
           <div className="card">
             <h3>How the rates work</h3>
             <p className="text-muted mb-0">
-              Each plan has a base annual rate. Larger plans carry higher rates, and every extra
-              year you hold adds to your effective rate.
+              Each plan has a monthly rate — 6% for Starter, 10% for Growth and 12% for Premier.
+              Larger plans carry higher rates, paid out as dividends on your investment.
             </p>
           </div>
           <div className="card">

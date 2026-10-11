@@ -45,7 +45,7 @@ export default function PublicLayout() {
         <div className="container">
           <Link to="/" className="brand">
             <span className="brand-name">GOOD AMERICA</span>
-            <span className="brand-sub">Law Firm · Legal Counsel · Investment Education</span>
+            <span className="brand-sub">Law Firm · Legal Counsel · Investment</span>
           </Link>
           <button ref={toggleRef} className="nav-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation">☰</button>
           <nav ref={navRef} className={`nav ${open ? 'open' : ''}`}>
@@ -54,13 +54,13 @@ export default function PublicLayout() {
             ))}
             {user ? (
               <>
-                <Link to={user.role === 'admin' || user.role === 'compliance' ? '/admin' : '/portal/account'}>Profile</Link>
+                <Link to={user.role === 'admin' || user.role === 'compliance' ? '/admin' : '/portal/account'} onClick={() => setOpen(false)}>Profile</Link>
                 <button className="btn btn-outline-light btn-sm" onClick={handleLogout}>Log out</button>
               </>
             ) : (
               <>
-                <Link to="/login" className="btn btn-outline-light btn-sm">Client login</Link>
-                <Link to="/register" className="btn btn-gold btn-sm">Create account</Link>
+                <Link to="/login" className="btn btn-outline-light btn-sm" onClick={() => setOpen(false)}>Client login</Link>
+                <Link to="/register" className="btn btn-gold btn-sm" onClick={() => setOpen(false)}>Create account</Link>
               </>
             )}
           </nav>

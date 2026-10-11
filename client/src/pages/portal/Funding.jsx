@@ -10,7 +10,7 @@ export default function Funding() {
   const [withdrawals, setWithdrawals] = useState([]);
   const [bal, setBal] = useState('0.00');
   const [dep, setDep] = useState({ method: 'venmo', amount: '', reference: '' });
-  const [wd, setWd] = useState({ amount: '', destination: '' });
+  const [wd, setWd] = useState({ method: 'venmo', amount: '', value: '' });
   const [msg, setMsg] = useState({});
 
   const load = () => {
@@ -42,9 +42,12 @@ export default function Funding() {
     e.preventDefault();
     setMsg({});
     try {
-      const data = await api.post('/funding/withdrawals', wd);
-      setMsg({ wdOk: `Withdrawal request #${data.withdrawal.id} submitted for review.` });
-      setWd({ amount: '', destination: '' });
+      const data = await api.post('/funding/withdrawals', {
+        amount: wd.amount,
+        destination: `${methodLabel(wd.method)} — ${wd.value}`
+      });
+      setMsg({ wdOk: 'Withdrawal request sent.' });
+      setWd({ method: wd.method, amount: '', value: '' });
       load();
     } catch (err) { setMsg({ wdErr: err.message }); }
   };
@@ -73,9 +76,7 @@ export default function Funding() {
               <div>
                 <label htmlFor="dmethod">Method</label>
                 <select id="dmethod" value={dep.method} onChange={(e) => setDep({ ...dep, method: e.target.value })}>
-                  {/* Gift cards are paid through the investments payment panel,
-                      which collects the card type and photo; card processing is off. */}
-                  {methods.filter((m) => m.available !== false && m.key !== 'gift_card').map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+                  {methods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
                 </select>
               </div>
               <div>
@@ -100,15 +101,21 @@ export default function Funding() {
           <form className="form" onSubmit={submitWithdrawal} style={{ maxWidth: 'none' }}>
             <div className="form-row">
               <div>
+                <label htmlFor="wmethod">Method</label>
+                <select id="wmethod" value={wd.method} onChange={(e) => setWd({ ...wd, method: e.target.value })}>
+                  {methods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+                </select>
+              </div>
+              <div>
                 <label htmlFor="wamt">Amount (USD)</label>
                 <input id="wamt" inputMode="decimal" placeholder="250.00" value={wd.amount}
                   onChange={(e) => setWd({ ...wd, amount: e.target.value })} required />
               </div>
-              <div>
-                <label htmlFor="wdest">Destination</label>
-                <input id="wdest" placeholder="Bank / wallet / handle" value={wd.destination}
-                  onChange={(e) => setWd({ ...wd, destination: e.target.value })} required />
-              </div>
+            </div>
+            <div>
+              <label htmlFor="wvalue">Your {methodLabel(wd.method).toLowerCase()} details</label>
+              <input id="wvalue" placeholder="Wallet address, handle, or account number" value={wd.value}
+                onChange={(e) => setWd({ ...wd, value: e.target.value })} required />
             </div>
             {msg.wdErr && <div className="form-error">{msg.wdErr}</div>}
             {msg.wdOk && <div className="form-success">{msg.wdOk}</div>}

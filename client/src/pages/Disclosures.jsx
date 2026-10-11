@@ -9,16 +9,14 @@ export default function Disclosures() {
         <h2>Our investment plans</h2>
         <p>
           We offer three plans — Starter, Growth and Premier. Each plan has a published amount
-          range, a base annual rate, and a term you choose from 2 months to 5 years. Larger plans
-          carry higher rates, and every additional year you hold adds to your effective rate.
-          Interest compounds every hour once your position is live.
+          range, a monthly rate, and a term you choose from 2 months to 3 years. Larger plans
+          carry higher monthly rates. Interest compounds every hour once your position is live.
         </p>
 
         <h2>How interest works</h2>
         <ul>
-          <li>Rates are stated as a percentage per year.</li>
+          <li>Rates are stated as a percentage per month — 6% for Starter, 10% for Growth and 12% for Premier.</li>
           <li>Interest compounds hourly from the moment your position is marked live.</li>
-          <li>Holding longer adds a bonus to your effective annual rate.</li>
           <li>Accrued interest is shown as growth on your investment; it is not withdrawable cash.</li>
         </ul>
 

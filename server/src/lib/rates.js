@@ -1,27 +1,31 @@
 // Interest rate maths shared by the plan API, the funding flow and the hourly
 // accrual job. Kept free of database access so it can be imported anywhere
 // without side effects.
+//
+// Rates are MONTHLY. A plan's rate is its monthly rate in basis points
+// (e.g. 1200 = 12% per month). Interest compounds hourly, so within a month
+// the balance grows a little every hour and reproduces the monthly curve:
+//
+//     value = principal * (1 + monthlyRate)^(months)
+//     per-hour factor = (1 + monthlyRate)^(1 / HOURS_PER_MONTH)
 
-// +0.5% for each full year held, on top of the plan's base rate.
-export const TERM_BONUS_BPS_PER_YEAR = 50;
-export const HOURS_PER_YEAR = 8760;
+export const HOURS_PER_MONTH = 730.5; // 30.4375 days * 24
 
-/** Effective annual rate in basis points for a plan held for `months`. */
-export function effectiveRateBps(baseBps, months) {
-  const years = Math.floor(Number(months) / 12);
-  return Number(baseBps) + TERM_BONUS_BPS_PER_YEAR * years;
+/** Effective monthly rate in basis points. A plan's stated rate applies as-is. */
+export function effectiveRateBps(baseBps) {
+  return Number(baseBps);
 }
 
 /**
- * Project an investment. Interest compounds hourly:
- *   value = principal * (1 + r/10000)^(hours/8760)
- * hours uses an average 30.4375-day month.
+ * Project an investment. Interest compounds hourly over the term:
+ *   value = principal * (1 + r)^(hours / HOURS_PER_MONTH)
+ * `hours` uses an average 30.4375-day month.
  */
-export function projectValue(principalStr, annualBps, months) {
+export function projectValue(principalStr, monthlyBps, months) {
   const principal = Number(principalStr);
-  const rate = Number(annualBps) / 10000;
-  const hours = Math.round(Number(months) * 30.4375 * 24);
-  const value = principal * Math.pow(1 + rate, hours / HOURS_PER_YEAR);
+  const rate = Number(monthlyBps) / 10000;
+  const hours = Math.round(Number(months) * HOURS_PER_MONTH);
+  const value = principal * Math.pow(1 + rate, hours / HOURS_PER_MONTH);
   return {
     principal: principal.toFixed(2),
     total: value.toFixed(2),
@@ -36,6 +40,6 @@ export function projectValue(principalStr, annualBps, months) {
  *   value_n = value_0 * factor^n
  * so successive accrual rows reproduce the projected curve.
  */
-export function hourlyFactor(annualBps) {
-  return Math.pow(1 + Number(annualBps) / 10000, 1 / HOURS_PER_YEAR);
+export function hourlyFactor(monthlyBps) {
+  return Math.pow(1 + Number(monthlyBps) / 10000, 1 / HOURS_PER_MONTH);
 }

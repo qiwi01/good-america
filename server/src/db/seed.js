@@ -13,12 +13,12 @@ const PLANS = [
     category: 'energy_oil',
     title: 'Starter',
     tagline: 'Energy & oil',
-    summary: 'The Starter plan invests in energy and oil ventures. Choose any amount from $100 to $999 and a term from 2 months to 5 years. Interest accrues hourly and is visible in your account as your balance grows.',
+    summary: 'The Starter plan invests in energy and oil ventures. Choose any amount from $100 to $999 and a term from 2 months to 3 years. It earns 6% per month, compounding every hour, so your balance grows continuously and pays out as dividends.',
     min_amount: '100.00',
     max_amount: '999.00',
-    annual_rate_bps: 3600,
+    annual_rate_bps: 600,
     min_term_months: 2,
-    max_term_months: 60,
+    max_term_months: 36,
     sort_order: 1
   },
   {
@@ -26,12 +26,12 @@ const PLANS = [
     category: 'real_estate',
     title: 'Growth',
     tagline: 'Real estate',
-    summary: 'The Growth plan invests in real estate. It applies a higher interest rate to investments from $1,000 to $9,999. The longer you hold your investment, the higher your effective annual return becomes.',
+    summary: 'The Growth plan invests in real estate — income-producing property that pays dividends from rent and property gains. It earns 10% per month on investments from $1,000 to $9,999, compounding hourly over a term of 2 months to 3 years.',
     min_amount: '1000.00',
     max_amount: '9999.00',
-    annual_rate_bps: 4000,
+    annual_rate_bps: 1000,
     min_term_months: 2,
-    max_term_months: 60,
+    max_term_months: 36,
     sort_order: 2
   },
   {
@@ -39,12 +39,12 @@ const PLANS = [
     category: 'crypto_mining',
     title: 'Premier',
     tagline: 'Cryptocurrency mining',
-    summary: 'The Premier plan invests in cryptocurrency mining. It carries the highest interest rate in the program, applied to investments from $10,000 to $99,999. Larger commitments earn more, and holding for the full five years earns the most.',
+    summary: 'The Premier plan invests in cryptocurrency mining, where powerful hardware earns digital coins that are converted into dividends. It carries the highest rate — 12% per month — on investments from $10,000 to $99,999, compounding hourly over a term of 2 months to 3 years.',
     min_amount: '10000.00',
     max_amount: '99999.00',
-    annual_rate_bps: 5000,
+    annual_rate_bps: 1200,
     min_term_months: 2,
-    max_term_months: 60,
+    max_term_months: 36,
     sort_order: 3
   }
 ];

@@ -13,15 +13,14 @@ export const METHODS = [
   { id: 'zelle', label: 'Zelle', placeholder: 'Zelle confirmation number' }
 ];
 
-/** Mirrors the server's projection exactly: hourly compounding + term bonus. */
+/** Mirrors the server's projection exactly: monthly rate, hourly compounding. */
 export function projectOutcome(amountStr, ratePct, months) {
   const principal = Number(amountStr);
   if (!principal || principal <= 0) return null;
-  const years = Math.floor(Number(months) / 12);
-  const rate = (Number(ratePct) * 100 + 50 * years) / 10000;
-  const hours = Math.round(Number(months) * 30.4375 * 24);
-  const total = principal * Math.pow(1 + rate, hours / 8760);
-  return { principal, months, rate: rate * 100, total, interest: total - principal };
+  const rate = Number(ratePct) / 100; // monthly rate as a decimal
+  const hours = Math.round(Number(months) * 730.5);
+  const total = principal * Math.pow(1 + rate, hours / 730.5);
+  return { principal, months, rate: Number(ratePct), total, interest: total - principal };
 }
 
 /**
@@ -188,7 +187,7 @@ export default function ProjectionCalculator({ plans, selectedPlan, onSelectPlan
             <span className="calc-result-value">{money(projection.principal)}</span>
           </div>
           <div className="calc-result-item">
-            <span className="calc-result-label">Annual rate</span>
+            <span className="calc-result-label">Monthly rate</span>
             <span className="calc-result-value">{projection.rate.toFixed(2)}%</span>
           </div>
           <div className="calc-result-item is-gold">
@@ -214,12 +213,17 @@ export default function ProjectionCalculator({ plans, selectedPlan, onSelectPlan
       </button>
 
       {payOpen && (
-        <PaymentPanel
-          plan={plan}
-          amount={amount}
-          months={months}
-          onClose={() => setPayOpen(false)}
-        />
+        <div className="pay-modal" role="dialog" aria-modal="true">
+          <div className="pay-modal-backdrop" onClick={() => setPayOpen(false)} />
+          <div className="pay-modal-body">
+            <PaymentPanel
+              plan={plan}
+              amount={amount}
+              months={months}
+              onClose={() => setPayOpen(false)}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

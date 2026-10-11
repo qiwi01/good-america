@@ -1,5 +1,5 @@
 import { query } from '../db/pool.js';
-import { hourlyFactor, HOURS_PER_YEAR } from '../lib/rates.js';
+import { hourlyFactor, HOURS_PER_MONTH } from '../lib/rates.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 // Safety cap so a long outage can't trigger a huge backfill in one tick.

@@ -125,7 +125,7 @@ router.post('/deposits', async (req, res, next) => {
       if (!Number.isInteger(months) || months < minM || months > maxM) {
         return res.status(400).json({ error: `Term must be between ${minM} and ${maxM} months` });
       }
-      rateBps = effectiveRateBps(p.annual_rate_bps, months);
+      rateBps = effectiveRateBps(p.annual_rate_bps);
     }
 
     const cfg = FUNDING_CONFIG[method];

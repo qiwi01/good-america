@@ -104,8 +104,20 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [copied, setCopied] = useState(false);
   const fileRef = useRef(null);
   const reference = useRef(makeReference()).current;
+
+  const copyAddress = async () => {
+    if (!selectedNet) return;
+    try {
+      await navigator.clipboard.writeText(selectedNet.address);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setErr('Could not copy — please select the address manually.');
+    }
+  };
 
   // Payment details (Venmo handle, deposit address…) come from the server config.
   useEffect(() => {
@@ -248,9 +260,25 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
                   <span className="pay-detail-label">Network</span>
                   <span className="pay-detail-value">{selectedNet.network}</span>
                 </div>
-                <div className="pay-detail-row">
+                <div className="pay-detail-row pay-address-row">
                   <span className="pay-detail-label">Address</span>
-                  <span className="pay-detail-value pay-detail-mono">{selectedNet.address}</span>
+                  <div className="pay-address-line">
+                    <span className="pay-detail-value pay-detail-mono pay-address">{selectedNet.address}</span>
+                    <button
+                      type="button"
+                      className="copy-btn"
+                      onClick={copyAddress}
+                      title="Copy address"
+                      aria-label="Copy address"
+                    >
+                      {copied ? (
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" /></svg>
+                      ) : (
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z" /></svg>
+                      )}
+                      <span>{copied ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
                 </div>
                 <div className="pay-detail-row is-highlight">
                   <span className="pay-detail-label">Amount</span>
