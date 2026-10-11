@@ -1331,3 +1331,15 @@ button, a, .btn, .pay-method, .crypto-net, .gift-type, .plan-card, .plan-tab {
   transition: background 0.15s, color 0.15s;
 }
 .copy-btn:hover { background: var(--gold); color: #fff; }
+
+/* ── Ghost button: dark text for light backgrounds (modal headers etc.) ── */
+.btn-ghost {
+  background: transparent;
+  color: var(--navy);
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+.btn-ghost:hover {
+  background: rgba(20, 40, 63, 0.06);
+  color: var(--navy);
+}

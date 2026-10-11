@@ -15,7 +15,7 @@ export default function Disclosures() {
 
         <h2>How interest works</h2>
         <ul>
-          <li>Rates are stated as a percentage per month — 6% for Starter, 10% for Growth and 12% for Premier.</li>
+          <li>Rates are stated as a percentage per month — 10% for Starter, 12% for Growth and 15% for Premier.</li>
           <li>Interest compounds hourly from the moment your position is marked live.</li>
           <li>Accrued interest is shown as growth on your investment; it is not withdrawable cash.</li>
         </ul>

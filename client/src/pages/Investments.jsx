@@ -143,7 +143,7 @@ export default function Investments() {
           <div className="card">
             <h3>How the rates work</h3>
             <p className="text-muted mb-0">
-              Each plan has a monthly rate — 6% for Starter, 10% for Growth and 12% for Premier.
+              Each plan has a monthly rate — 10% for Starter, 12% for Growth and 15% for Premier.
               Larger plans carry higher rates, paid out as dividends on your investment.
             </p>
           </div>

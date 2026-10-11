@@ -9,21 +9,21 @@ const ATTORNEYS = [
     title: 'Managing Partner',
     focus: 'Business & corporate law · Real estate',
     bar: 'State Bar of New York · No. NY-2841563',
-    photo: 'https://randomuser.me/api/portraits/men/76.jpg'
+    photo: 'https://i.pravatar.cc/600?img=60'
   },
   {
     name: 'Marcus D. Ellison',
     title: 'Partner',
     focus: 'Estate planning · Asset protection',
     bar: 'State Bar of Texas · No. TX-2410987',
-    photo: 'https://randomuser.me/api/portraits/men/83.jpg'
+    photo: 'https://i.pravatar.cc/600?img=52'
   },
   {
     name: 'Priya N. Callahan',
     title: 'Senior Counsel',
     focus: 'Securities & investment agreements · Business litigation',
     bar: 'State Bar of California · No. CA-3184520',
-    photo: 'https://randomuser.me/api/portraits/women/90.jpg'
+    photo: 'https://i.pravatar.cc/600?img=47'
   }
 ];
 

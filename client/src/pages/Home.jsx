@@ -5,25 +5,25 @@ const CATEGORY_CARDS = [
     num: '01',
     title: 'Starter — Energy & oil',
     to: '/investments',
-    text: 'Invest from $100 in energy and oil ventures that earn monthly dividends as production and fuel revenues come in. Earns 6% per month, compounding hourly.'
+    text: 'Invest from $100 in energy and oil ventures that earn monthly dividends as production and fuel revenues come in. Earns 10% per month, compounding hourly.'
   },
   {
     num: '02',
     title: 'Growth — Real estate',
     to: '/investments',
-    text: 'Invest from $1,000 in income-producing real estate. Your money earns dividends from tenant rent and property value gains — 10% per month, compounding hourly.'
+    text: 'Invest from $1,000 in income-producing real estate. Your money earns dividends from tenant rent and property value gains — 12% per month, compounding hourly.'
   },
   {
     num: '03',
     title: 'Premier — Crypto mining',
     to: '/investments',
-    text: 'Invest from $10,000 in cryptocurrency mining. Mining hardware generates digital coins that are converted into dividends — our highest rate, 12% per month.'
+    text: 'Invest from $10,000 in cryptocurrency mining. Mining hardware generates digital coins that are converted into dividends — our highest rate, 15% per month.'
   },
   {
     num: '04',
     title: 'How the rates work',
     to: '/investments',
-    text: 'The bigger the plan, the bigger the monthly rate — 6%, 10% or 12%. Interest compounds every hour and is paid as dividends over a term of 2 months to 3 years.'
+    text: 'The bigger the plan, the bigger the monthly rate — 10%, 12% or 15%. Interest compounds every hour and is paid as dividends over a term of 2 months to 3 years.'
   }
 ];
 
@@ -37,7 +37,7 @@ export default function Home() {
           <h1>Clarity for Your Legal and Financial Decisions.</h1>
           <p className="lead">
             Three investment plans in real estate, energy &amp; oil, and crypto mining — with monthly
-            rates up to 12% and interest that compounds every hour. Choose your plan, see exactly
+            rates up to 15% and interest that compounds every hour. Choose your plan, see exactly
             what you earn, and watch your investment grow.
           </p>
           <div className="hero-actions">
@@ -147,7 +147,7 @@ export default function Home() {
               </span>
               <h2 style={{ color: '#fff' }}>The More You Invest, The More You Earn</h2>
               <p style={{ color: '#C6CFDA' }}>
-                Larger plans carry larger monthly rates — 6%, 10% or 12% — paid out as dividends.
+                Larger plans carry larger monthly rates — 10%, 12% or 15% — paid out as dividends.
                 Interest compounds hourly, so your balance grows all on its own over a term of up
                 to 3 years.
               </p>

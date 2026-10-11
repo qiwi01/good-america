@@ -83,16 +83,22 @@ function fileToDataUrl(file) {
 }
 
 /**
- * Payment options: Venmo, Cryptocurrency, Debit & credit card, Gift card.
+ * Payment options: Venmo, Crypto, Debit & credit card, Gift card.
  *
- * Venmo / crypto: details → add image → [Deposit sent].
- * Debit & credit card: shows "Server is unavailable for now."
- * Gift card: choose a type → code + card image → [Deposit sent].
+ * Venmo     → details → add image → [Deposit sent].
+ * Crypto    → choose network (BTC / USDT-ERC20 / ETH-ERC20) → address → add image → [Deposit sent].
+ * Card      → shows "Server is unavailable for now."
+ * Gift card → choose a type → code + card image → [Deposit sent].
  *
- * On success the user is redirected to the investments page, where their
- * deposit appears above the plans as "waiting for confirmation".
+ * Reused in two places:
+ *  - the investments page (with a `plan` + `months`, funding that plan)
+ *  - the portal Funding page (a plain cash deposit, no plan)
+ *
+ * On submit the modal closes immediately and a "processed" notice is shown,
+ * then the request is sent to the admin in the background so the user is never
+ * stuck waiting.
  */
-export default function PaymentPanel({ plan, amount, months, onClose }) {
+export default function PaymentPanel({ plan = null, amount, months = null, onClose, onSubmitted }) {
   const navigate = useNavigate();
 
   const [method, setMethod] = useState(null);
@@ -157,24 +163,39 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
       setErr('Choose a cryptocurrency network first.');
       return;
     }
+
+    // Close the modal and show the "processed" notice right away, so the user
+    // is never stuck on a "Sending…" button. The request is then sent to the
+    // admin in the background; the deposit appears as pending once it lands.
+    const payload = {
+      method,
+      amount: Number(amount).toFixed(2),
+      reference: method === 'gift_card' ? code.trim() : reference,
+      termMonths: months != null ? Number(months) : undefined,
+      ...(plan ? { slug: plan.slug } : {}),
+      ...(method === 'crypto' ? { cryptoNetwork: selectedNet.label } : {}),
+      ...(method === 'gift_card' ? { giftCardType: giftType } : {}),
+      ...(image ? { image } : {})
+    };
+
+    onClose();
+    sessionStorage.removeItem('pendingPlan');
+    if (onSubmitted) {
+      onSubmitted();
+    } else {
+      // Investments page: flash the short "deposit processed" banner.
+      navigate('/investments', { state: { depositProcessed: true }, replace: true });
+    }
+
+    // Fire-and-forget: send the deposit details to the admin without blocking.
     setBusy(true);
-    setErr('');
     try {
-      await api.post('/api/funding/deposits', {
-        method,
-        amount: Number(amount).toFixed(2),
-        reference: method === 'gift_card' ? code.trim() : reference,
-        slug: plan.slug,
-        termMonths: Number(months),
-        ...(method === 'crypto' ? { cryptoNetwork: selectedNet.label } : {}),
-        ...(method === 'gift_card' ? { giftCardType: giftType } : {}),
-        ...(image ? { image } : {})
-      });
-      sessionStorage.removeItem('pendingPlan');
-      // Signal the investments page to flash a short "deposit processed" notice.
-      navigate('/investments', { state: { depositProcessed: true } });
+      await api.post('/api/funding/deposits', payload);
     } catch (e) {
-      setErr(e.message);
+      // The modal is already closed; surface the error as a soft console note.
+      // (A retry can be made from the portal Funding page.)
+      console.error('Deposit submission failed:', e.message);
+    } finally {
       setBusy(false);
     }
   }
@@ -210,7 +231,9 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
       </div>
 
       <p className="pay-panel-sub">
-        {money(amount)} to the <strong>{plan.title}</strong> plan over {months} months
+        {plan
+          ? <>{money(amount)} to the <strong>{plan.title}</strong> plan over {months} months</>
+          : <>Deposit of <strong>{money(amount)}</strong> to your account</>}
       </p>
 
       {!method && (

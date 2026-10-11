@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, money, fmtDate } from '../../services/api.js';
+import PaymentPanel from '../../components/PaymentPanel.jsx';
 
 const STATUS_BADGE = { pending: 'badge-amber', confirmed: 'badge-green', approved: 'badge-green', rejected: 'badge-red', paid: 'badge-green' };
 
@@ -12,6 +13,9 @@ export default function Funding() {
   const [dep, setDep] = useState({ method: 'venmo', amount: '', reference: '' });
   const [wd, setWd] = useState({ method: 'venmo', amount: '', value: '' });
   const [msg, setMsg] = useState({});
+  // Deposit uses the same payment panel as the investments page (all methods,
+  // payment details, image upload) so the details go straight to the admin.
+  const [payOpen, setPayOpen] = useState(false);
 
   const load = () => {
     Promise.all([
@@ -27,16 +31,8 @@ export default function Funding() {
   };
   useEffect(load, []);
 
-  const submitDeposit = async (e) => {
-    e.preventDefault();
-    setMsg({});
-    try {
-      const data = await api.post('/funding/deposits', dep);
-      setMsg({ depOk: `Request #${data.deposit.id} submitted. Follow the payment instructions below and include your reference. Funds credit after confirmation.` });
-      setDep({ method: dep.method, amount: '', reference: '' });
-      load();
-    } catch (err) { setMsg({ depErr: err.message }); }
-  };
+  const depAmountNum = Number(dep.amount);
+  const depAmountValid = dep.amount !== '' && Number.isFinite(depAmountNum) && depAmountNum > 0;
 
   const submitWithdrawal = async (e) => {
     e.preventDefault();
@@ -71,29 +67,22 @@ export default function Funding() {
       <div className="grid grid-2">
         <div className="card">
           <h3>Request a deposit</h3>
-          <form className="form" onSubmit={submitDeposit} style={{ maxWidth: 'none' }}>
-            <div className="form-row">
-              <div>
-                <label htmlFor="dmethod">Method</label>
-                <select id="dmethod" value={dep.method} onChange={(e) => setDep({ ...dep, method: e.target.value })}>
-                  {methods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="damt">Amount (USD)</label>
-                <input id="damt" inputMode="decimal" placeholder="500.00" value={dep.amount}
-                  onChange={(e) => setDep({ ...dep, amount: e.target.value })} required />
-              </div>
-            </div>
+          <p className="text-muted">
+            Enter the amount you are sending, then choose a payment method. The payment details
+            and any proof image are sent to an administrator for confirmation.
+          </p>
+          <div className="form" style={{ maxWidth: 'none' }}>
             <div>
-              <label htmlFor="dref">Payment reference / transaction ID</label>
-              <input id="dref" placeholder="Tx hash, confirmation code, or transfer reference"
-                value={dep.reference} onChange={(e) => setDep({ ...dep, reference: e.target.value })} required />
+              <label htmlFor="damt">Amount (USD)</label>
+              <input id="damt" inputMode="decimal" placeholder="500.00" value={dep.amount}
+                onChange={(e) => setDep({ ...dep, amount: e.target.value })} />
             </div>
             {msg.depErr && <div className="form-error">{msg.depErr}</div>}
             {msg.depOk && <div className="form-success">{msg.depOk}</div>}
-            <button className="btn btn-gold" type="submit">Submit deposit request</button>
-          </form>
+            <button className="btn btn-gold" type="button" disabled={!depAmountValid} onClick={() => setPayOpen(true)}>
+              Choose payment method
+            </button>
+          </div>
           <p className="hint mt-1">Deposits are credited only after funds are received and confirmed by an authorized administrator.</p>
 
           <div className="divider" />
@@ -171,6 +160,24 @@ export default function Funding() {
           )}
         </div>
       </div>
+
+      {payOpen && (
+        <div className="pay-modal" role="dialog" aria-modal="true">
+          <div className="pay-modal-backdrop" onClick={() => setPayOpen(false)} />
+          <div className="pay-modal-body">
+            <PaymentPanel
+              amount={dep.amount}
+              onClose={() => setPayOpen(false)}
+              onSubmitted={() => {
+                setMsg({ depOk: 'Your deposit has been submitted and is waiting for confirmation.' });
+                setDep({ ...dep, amount: '' });
+                setPayOpen(false);
+                load();
+              }}
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 }
