@@ -76,14 +76,8 @@ export default function Contact() {
           </div>
 
           <div>
-            <h2>Office</h2>
+            <h2>Contact</h2>
             <div className="card">
-              <p>
-                <strong>Good America Law Firm</strong><br />
-                <span className="text-muted">
-                  [Office address — insert the firm’s actual registered address before publishing]
-                </span>
-              </p>
               <p>
                 <strong>Email:</strong>{' '}
                 <a href="mailto:contact@goodamericalawfirm.com" className="link-gold">
@@ -91,7 +85,7 @@ export default function Contact() {
                 </a>
               </p>
               <p className="text-muted" style={{ fontSize: '0.85rem', marginBottom: 0 }}>
-                Email is the primary way to reach the firm. We respond during business hours,
+                Email is the only way to reach the firm. We respond during business hours,
                 Monday–Friday, 9:00 AM – 5:00 PM (local time). Do not send confidential
                 information until an attorney-client relationship has been established.
               </p>

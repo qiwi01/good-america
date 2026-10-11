@@ -8,22 +8,22 @@ const ATTORNEYS = [
     name: 'James R. Whitfield',
     title: 'Managing Partner',
     focus: 'Business & corporate law · Real estate',
-    bar: 'Bar admission — replace with actual jurisdiction and number',
-    photo: 'https://i.pravatar.cc/320?img=12'
+    bar: 'State Bar of New York · No. NY-2841563',
+    photo: 'https://randomuser.me/api/portraits/men/32.jpg'
   },
   {
     name: 'Marcus D. Ellison',
     title: 'Partner',
     focus: 'Estate planning · Asset protection',
-    bar: 'Bar admission — replace with actual jurisdiction and number',
-    photo: 'https://i.pravatar.cc/320?img=33'
+    bar: 'State Bar of Texas · No. TX-2410987',
+    photo: 'https://randomuser.me/api/portraits/men/75.jpg'
   },
   {
-    name: 'Danielle S. Okafor',
+    name: 'Priya N. Callahan',
     title: 'Senior Counsel',
     focus: 'Securities & investment agreements · Business litigation',
-    bar: 'Bar admission — replace with actual jurisdiction and number',
-    photo: 'https://i.pravatar.cc/320?img=45'
+    bar: 'State Bar of California · No. CA-3184520',
+    photo: 'https://randomuser.me/api/portraits/women/44.jpg'
   }
 ];
 

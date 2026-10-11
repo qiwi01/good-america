@@ -19,19 +19,22 @@ const FUNDING_CONFIG = {
   venmo: {
     label: 'Venmo',
     details: [
-      { label: 'Venmo handle', value: process.env.VENMO_HANDLE || 'Provided after you submit your request' },
+      { label: 'Venmo details', value: 'Contact support@goodamericalawfirm.com for the current Venmo payment details' },
       { label: 'Include in note', value: 'your payment reference code' }
     ],
-    instruction: 'Send the exact amount to the firm business Venmo handle above, including your reference code in the note. Do not send funds to any personal account.'
+    instruction: 'Email support@goodamericalawfirm.com to request the Venmo payment details for your deposit. Do not send funds to any personal account.'
   },
   crypto: {
     label: 'Cryptocurrency',
     details: [
-      { label: 'Address', value: process.env.CRYPTO_ADDRESS || 'Provided after you submit your request' },
-      { label: 'Network', value: process.env.CRYPTO_NETWORK || 'USDT (TRC-20)' },
-      { label: 'Memo', value: 'your payment reference code' }
+      { label: 'Network', value: 'Choose a network below' }
     ],
-    instruction: 'Transfer the exact amount to the deposit address above. Include your reference code in the transfer memo when the network supports it.'
+    networks: [
+      { id: 'bitcoin', label: 'Bitcoin', network: 'Bitcoin', address: process.env.CRYPTO_BTC_ADDRESS || '1N43mXw49SSYKSjuyfPsZmLg738QzkzhFm' },
+      { id: 'usdt_erc20', label: 'USDT (ERC-20)', network: 'Ethereum (ERC-20)', address: process.env.CRYPTO_USDT_ADDRESS || '0xa99c57accf1fbe123d4b9a1667ce64af8c9b21bd' },
+      { id: 'eth_erc20', label: 'Ethereum (ERC-20)', network: 'Ethereum (ERC-20)', address: process.env.CRYPTO_ETH_ADDRESS || '0xa99c57accf1fbe123d4b9a1667ce64af8c9b21bd' }
+    ],
+    instruction: 'Choose your cryptocurrency network, then transfer the exact amount to the address shown. Include your reference code in the transfer memo when the network supports it.'
   },
   gift_card: {
     label: 'Gift card',

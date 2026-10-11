@@ -80,9 +80,9 @@ router.post('/deposits/:id/confirm', async (req, res, next) => {
     });
 
     await query(
-      `INSERT INTO notifications (user_id, title, body) VALUES ($1,'Deposit confirmed',$2)`,
+      `INSERT INTO notifications (user_id, title, body) VALUES ($1,'Deposit completed',$2)`,
       [d.user_id, investmentId
-        ? `Your $${normalizeMoney(d.amount)} deposit is confirmed and your investment is recorded. It will start earning once it is activated.`
+        ? `Your $${normalizeMoney(d.amount)} deposit is completed and your investment is recorded. It will start earning once it is activated.`
         : `Your $${normalizeMoney(d.amount)} ${d.method} deposit has been confirmed.`]
     );
     await audit(req, 'deposit.confirmed', 'deposit', d.id,

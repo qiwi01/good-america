@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { api } from '../../services/api.js';
+import { useState, useEffect } from 'react';
+import { api, money, fmtDate } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
 export default function Account() {
@@ -7,6 +7,18 @@ export default function Account() {
   const [mfa, setMfa] = useState({ secret: null, url: null, code: '' });
   const [state, setState] = useState({});
   const [pw, setPw] = useState({ current: '', next: '' });
+  const [positions, setPositions] = useState([]);
+  const [tickets, setTickets] = useState([]);
+
+  // Personal investments and support requests shown alongside the profile.
+  useEffect(() => {
+    api.get('/api/investments/positions/all')
+      .then((d) => setPositions(d.positions || []))
+      .catch(() => setPositions([]));
+    api.get('/support/tickets')
+      .then((d) => setTickets(d.tickets || []))
+      .catch(() => setTickets([]));
+  }, []);
 
   const setupMfa = async () => {
     setState({ mfaBusy: true });
@@ -110,6 +122,55 @@ export default function Account() {
 
           {state.mfaOk && <div className="form-success mt-2">{state.mfaOk}</div>}
         </div>
+      </div>
+
+      <div className="card mt-2">
+        <h3>Your investments</h3>
+        {positions.length === 0 && <p className="text-muted mb-0">You have no investments yet.</p>}
+        {positions.length > 0 && (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Plan</th><th className="num">Principal</th><th className="num">Interest</th><th className="num">Current value</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {positions.map((p) => (
+                  <tr key={p.id}>
+                    <td>{p.offeringTitle}</td>
+                    <td className="num">{money(p.principal)}</td>
+                    <td className="num">{money(p.accrued)}</td>
+                    <td className="num">{money(p.currentValue)}</td>
+                    <td><span className={`badge ${p.status === 'active' ? 'badge-green' : p.status === 'pending' ? 'badge-amber' : 'badge-navy'}`}>{p.status}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="card mt-2">
+        <h3>Support requests & legal issues</h3>
+        {tickets.length === 0 && <p className="text-muted mb-0">You have not submitted any support requests.</p>}
+        {tickets.length > 0 && (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Subject</th><th>Status</th><th>Opened</th></tr>
+              </thead>
+              <tbody>
+                {tickets.map((t) => (
+                  <tr key={t.id}>
+                    <td>{t.id}</td>
+                    <td>{t.subject}</td>
+                    <td><span className={`badge ${t.status === 'closed' ? 'badge-navy' : 'badge-amber'}`}>{t.status}</span></td>
+                    <td>{fmtDate(t.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
     </>

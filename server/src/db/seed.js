@@ -10,39 +10,39 @@ import { pool, query } from './pool.js';
 const PLANS = [
   {
     slug: 'starter',
-    category: 'real_estate',
+    category: 'energy_oil',
     title: 'Starter',
-    tagline: 'Begin investing from $100',
-    summary: 'The Starter plan is the entry tier of the Good America investment program. Choose any amount from $100 to $999 and a term from 2 months to 5 years. Interest accrues hourly and is visible in your account as your balance grows.',
+    tagline: 'Energy & oil',
+    summary: 'The Starter plan invests in energy and oil ventures. Choose any amount from $100 to $999 and a term from 2 months to 5 years. Interest accrues hourly and is visible in your account as your balance grows.',
     min_amount: '100.00',
     max_amount: '999.00',
-    annual_rate_bps: 1600,
+    annual_rate_bps: 3600,
     min_term_months: 2,
     max_term_months: 60,
     sort_order: 1
   },
   {
     slug: 'growth',
-    category: 'private_funds',
+    category: 'real_estate',
     title: 'Growth',
-    tagline: 'A higher rate for larger commitments',
-    summary: 'The Growth plan applies a higher interest rate to investments from $1,000 to $9,999. The longer you hold your investment, the higher your effective annual return becomes.',
+    tagline: 'Real estate',
+    summary: 'The Growth plan invests in real estate. It applies a higher interest rate to investments from $1,000 to $9,999. The longer you hold your investment, the higher your effective annual return becomes.',
     min_amount: '1000.00',
     max_amount: '9999.00',
-    annual_rate_bps: 2000,
+    annual_rate_bps: 4000,
     min_term_months: 2,
     max_term_months: 60,
     sort_order: 2
   },
   {
     slug: 'premier',
-    category: 'retirement',
+    category: 'crypto_mining',
     title: 'Premier',
-    tagline: 'Our strongest rate for $10,000 and above',
-    summary: 'The Premier plan carries the highest interest rate in the program, applied to investments from $10,000 to $99,999. Larger commitments earn more, and holding for the full five years earns the most.',
+    tagline: 'Cryptocurrency mining',
+    summary: 'The Premier plan invests in cryptocurrency mining. It carries the highest interest rate in the program, applied to investments from $10,000 to $99,999. Larger commitments earn more, and holding for the full five years earns the most.',
     min_amount: '10000.00',
     max_amount: '99999.00',
-    annual_rate_bps: 2600,
+    annual_rate_bps: 5000,
     min_term_months: 2,
     max_term_months: 60,
     sort_order: 3
@@ -81,11 +81,11 @@ async function main() {
     if (found.rows.length) {
       await query(
         `UPDATE offerings SET
-           title=$2, tagline=$3, summary=$4, minimum_amount=$5, max_amount=$6,
-           annual_rate_bps=$7, min_term_months=$8, max_term_months=$9,
-           status='published', sort_order=$10, updated_at=now()
+           title=$2, tagline=$3, summary=$4, category=$5, minimum_amount=$6, max_amount=$7,
+           annual_rate_bps=$8, min_term_months=$9, max_term_months=$10,
+           status='published', sort_order=$11, updated_at=now()
           WHERE slug=$1`,
-        [p.slug, p.title, p.tagline, p.summary, p.min_amount, p.max_amount,
+        [p.slug, p.title, p.tagline, p.summary, p.category, p.min_amount, p.max_amount,
          p.annual_rate_bps, p.min_term_months, p.max_term_months, p.sort_order]
       );
       console.log(`plan updated: ${p.slug}`);

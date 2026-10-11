@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api, money, fmtDate } from '../services/api.js';
-import { METHODS } from './ProjectionCalculator.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+
+// Top-up accepts the same manual-confirmation methods as the main flow.
+const TOPUP_METHODS = [
+  { id: 'crypto', label: 'Cryptocurrency', placeholder: 'e.g. 0x9f2ca41b (transaction hash)' },
+  { id: 'venmo', label: 'Venmo', placeholder: 'Venmo transaction ID' }
+];
 
 /**
  * The user's investments, shown above the plans.
@@ -12,7 +17,6 @@ import { useAuth } from '../context/AuthContext.jsx';
 export default function ActiveInvestments() {
   const { user, loading: authLoading } = useAuth();
   const [positions, setPositions] = useState([]);
-  const [pendingDeposits, setPendingDeposits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState(null);
 
@@ -21,19 +25,12 @@ export default function ActiveInvestments() {
     // Firing them logged-out only produces 401 console noise.
     if (!user) {
       setPositions([]);
-      setPendingDeposits([]);
       setLoading(false);
       return;
     }
     try {
-      const [pos, dep] = await Promise.all([
-        api.get('/api/investments/positions/all'),
-        api.get('/api/funding/deposits').catch(() => ({ deposits: [] }))
-      ]);
+      const pos = await api.get('/api/investments/positions/all');
       setPositions(pos.positions || []);
-      setPendingDeposits(
-        (dep.deposits || []).filter((d) => d.status === 'pending')
-      );
     } catch {
       /* signed-out visitors simply see nothing here */
     } finally {
@@ -51,7 +48,7 @@ export default function ActiveInvestments() {
     return () => clearInterval(id);
   }, [load, user, authLoading]);
 
-  if (loading || (!positions.length && !pendingDeposits.length)) return null;
+  if (loading || !positions.length) return null;
 
   return (
     <section className="active-investments">
@@ -63,22 +60,6 @@ export default function ActiveInvestments() {
       </div>
 
       {notice && <div className="inline-notice is-pending">{notice}</div>}
-
-      {pendingDeposits.length > 0 && (
-        <div className="pending-deposits">
-          {pendingDeposits.map((d) => (
-            <div key={d.id} className="pending-deposit-row">
-              <span className="inline-notice-dot" />
-              <div>
-                <strong>Deposit waiting for confirmation</strong>
-                <span className="pending-deposit-meta">
-                  {money(d.amount)} · {METHODS.find((m) => m.id === d.method)?.label || d.method}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
 
       <div className="active-grid">
         {positions.map((p) => (
@@ -209,7 +190,7 @@ function PositionCard({ position: p, onDone }) {
                 <select value={topUpMethod} onChange={(e) => setTopUpMethod(e.target.value)}>
                   {/* Gift cards need the type + photo flow, which lives on the
                       main payment panel; card processing is unavailable. */}
-                  {METHODS.filter((m) => m.id === 'venmo' || m.id === 'crypto').map((m) => (
+                  {TOPUP_METHODS.map((m) => (
                     <option key={m.id} value={m.id}>{m.label}</option>
                   ))}
                 </select>
@@ -220,7 +201,7 @@ function PositionCard({ position: p, onDone }) {
                   type="text"
                   value={topUpRef}
                   onChange={(e) => { setTopUpRef(e.target.value); setErr(''); }}
-                  placeholder={METHODS.find((m) => m.id === topUpMethod)?.placeholder}
+                  placeholder={TOPUP_METHODS.find((m) => m.id === topUpMethod)?.placeholder}
                 />
               </label>
               {err && <span className="field-error">{err}</span>}

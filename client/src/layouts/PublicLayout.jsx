@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -16,6 +16,23 @@ export default function PublicLayout() {
   const [open, setOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const navRef = useRef(null);
+  const toggleRef = useRef(null);
+
+  // Close the mobile dropdown when a click lands outside the nav + toggle.
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e) => {
+      if (
+        navRef.current && !navRef.current.contains(e.target) &&
+        toggleRef.current && !toggleRef.current.contains(e.target)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [open]);
 
   const handleLogout = async () => {
     await logout();
@@ -30,14 +47,14 @@ export default function PublicLayout() {
             <span className="brand-name">GOOD AMERICA</span>
             <span className="brand-sub">Law Firm · Legal Counsel · Investment Education</span>
           </Link>
-          <button className="nav-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation">☰</button>
-          <nav className={`nav ${open ? 'open' : ''}`}>
+          <button ref={toggleRef} className="nav-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation">☰</button>
+          <nav ref={navRef} className={`nav ${open ? 'open' : ''}`}>
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} onClick={() => setOpen(false)}>{l.label}</NavLink>
             ))}
             {user ? (
               <>
-                <Link to={user.role === 'admin' || user.role === 'compliance' ? '/admin' : '/portal'}>Dashboard</Link>
+                <Link to={user.role === 'admin' || user.role === 'compliance' ? '/admin' : '/portal/account'}>Profile</Link>
                 <button className="btn btn-outline-light btn-sm" onClick={handleLogout}>Log out</button>
               </>
             ) : (
@@ -89,7 +106,7 @@ export default function PublicLayout() {
             </div>
           </div>
           <div className="footer-legal">
-            Contact the firm for information about the firm's legal services, licensing, and
+            Contact the firm at contact@goodamericalawfirm.com for information about the firm's legal services, licensing, and
             jurisdictions.
             <br />© {new Date().getFullYear()} Good America Law Firm. All rights reserved.
           </div>

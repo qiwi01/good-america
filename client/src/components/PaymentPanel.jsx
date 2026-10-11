@@ -97,6 +97,7 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
 
   const [method, setMethod] = useState(null);
   const [methodsCfg, setMethodsCfg] = useState([]);
+  const [cryptoNet, setCryptoNet] = useState(null);
   const [image, setImage] = useState(null);
   const [imageBusy, setImageBusy] = useState(false);
   const [giftType, setGiftType] = useState(null);
@@ -114,6 +115,7 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
   }, []);
 
   const cfg = methodsCfg.find((m) => m.key === method);
+  const selectedNet = (cfg?.networks || []).find((n) => n.id === cryptoNet);
 
   async function pickImage(e) {
     const file = e.target.files && e.target.files[0];
@@ -139,6 +141,10 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
       setErr('Enter the gift card code.');
       return;
     }
+    if (method === 'crypto' && !cryptoNet) {
+      setErr('Choose a cryptocurrency network first.');
+      return;
+    }
     setBusy(true);
     setErr('');
     try {
@@ -148,11 +154,13 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
         reference: method === 'gift_card' ? code.trim() : reference,
         slug: plan.slug,
         termMonths: Number(months),
+        ...(method === 'crypto' ? { cryptoNetwork: selectedNet.label } : {}),
         ...(method === 'gift_card' ? { giftCardType: giftType } : {}),
         ...(image ? { image } : {})
       });
       sessionStorage.removeItem('pendingPlan');
-      navigate('/investments');
+      // Signal the investments page to flash a short "deposit processed" notice.
+      navigate('/investments', { state: { depositProcessed: true } });
     } catch (e) {
       setErr(e.message);
       setBusy(false);
@@ -172,6 +180,7 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
               className="btn btn-ghost btn-sm"
               onClick={() => {
                 setMethod(null);
+                setCryptoNet(null);
                 setImage(null);
                 setGiftType(null);
                 setCode('');
@@ -213,7 +222,73 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
         </div>
       )}
 
-      {(method === 'venmo' || method === 'crypto') && (
+      {method === 'crypto' && (
+        <div className="pay-flow">
+          <p className="pay-method-blurb">{cfg?.instruction}</p>
+          <span className="field-label">Choose a network</span>
+          <div className="crypto-nets">
+            {(cfg?.networks || []).map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                className={'crypto-net' + (cryptoNet === n.id ? ' is-active' : '')}
+                onClick={() => { setCryptoNet(n.id); setErr(''); }}
+                disabled={busy}
+              >
+                <span className="crypto-net-label">{n.label}</span>
+                <span className="crypto-net-chain">{n.network}</span>
+              </button>
+            ))}
+          </div>
+
+          {selectedNet && (
+            <>
+              <div className="pay-details">
+                <div className="pay-detail-row">
+                  <span className="pay-detail-label">Network</span>
+                  <span className="pay-detail-value">{selectedNet.network}</span>
+                </div>
+                <div className="pay-detail-row">
+                  <span className="pay-detail-label">Address</span>
+                  <span className="pay-detail-value pay-detail-mono">{selectedNet.address}</span>
+                </div>
+                <div className="pay-detail-row is-highlight">
+                  <span className="pay-detail-label">Amount</span>
+                  <span className="pay-detail-value">{money(amount)}</span>
+                </div>
+                <div className="pay-detail-row is-highlight">
+                  <span className="pay-detail-label">Your reference</span>
+                  <span className="pay-detail-value">{reference}</span>
+                </div>
+              </div>
+
+              <div className="pay-actions">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={busy || imageBusy}
+                >
+                  {imageBusy ? 'Loading…' : image ? 'Change image' : 'Add image'}
+                </button>
+              </div>
+
+              <ImagePreview image={image} onRemove={() => setImage(null)} />
+
+              <button
+                type="button"
+                className="btn btn-gold btn-block"
+                onClick={submit}
+                disabled={busy}
+              >
+                {busy ? 'Sending…' : 'Deposit sent'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {method === 'venmo' && (
         <div className="pay-flow">
           <div className="pay-details">
             {(cfg?.details || []).map((d) => (

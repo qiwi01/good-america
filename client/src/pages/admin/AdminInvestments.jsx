@@ -21,6 +21,16 @@ export default function AdminInvestments() {
     } catch (err) { setState({ busy: false, err: err.message }); }
   };
 
+  // Mark a pending position live so it starts earning hourly interest.
+  const goLive = async (id) => {
+    setState({ busy: `go-live-${id}` });
+    try {
+      await api.post(`/admin/investments/${id}/go-live`);
+      setState({ ok: `Investment #${id} is now live and earning.` });
+      load();
+    } catch (err) { setState({ err: err.message }); }
+  };
+
   return (
     <>
       <div className="page-title">
@@ -47,9 +57,15 @@ export default function AdminInvestments() {
                 <td>{r.offering_title}</td>
                 <td className="num">{money(r.principal)}</td>
                 <td className="num">{money(r.latest_value)}</td>
-                <td><span className={`badge ${r.status === 'active' ? 'badge-green' : 'badge-navy'}`}>{r.status}</span></td>
+                <td><span className={`badge ${r.status === 'active' ? 'badge-green' : r.status === 'pending' ? 'badge-amber' : 'badge-navy'}`}>{r.status}</span></td>
                 <td>{fmtDate(r.committed_at)}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>
+                  {r.status === 'pending' && (
+                    <button className="btn btn-gold btn-sm" disabled={state.busy}
+                      onClick={() => goLive(r.id)}>
+                      Activate
+                    </button>
+                  )}{' '}
                   <button className="btn btn-outline btn-sm" onClick={() => setModal({ id: r.id, kind: 'valuation', value: '' })}>
                     Value
                   </button>{' '}

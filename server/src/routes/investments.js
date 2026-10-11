@@ -10,7 +10,7 @@ const router = Router();
 
 const FUNDING_METHODS = ['crypto', 'zelle', 'venmo', 'debit_card', 'gift_card'];
 
-const PLAN_COLUMNS = 'id, slug, title, tagline, summary, minimum_amount, max_amount,' +
+const PLAN_COLUMNS = 'id, slug, title, tagline, summary, category, minimum_amount, max_amount,' +
   ' annual_rate_bps, min_term_months, max_term_months';
 
 function shapePlan(r) {
@@ -20,6 +20,7 @@ function shapePlan(r) {
     title: r.title,
     tagline: r.tagline,
     summary: r.summary,
+    sector: r.category,
     minAmount: normalizeMoney(r.minimum_amount),
     maxAmount: r.max_amount ? normalizeMoney(r.max_amount) : null,
     rate: (Number(r.annual_rate_bps) / 100).toFixed(2),

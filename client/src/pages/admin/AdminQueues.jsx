@@ -6,6 +6,7 @@ export default function AdminQueues() {
   const [reasons, setReasons] = useState({});
   const [state, setState] = useState({});
   const [proofs, setProofs] = useState({}); // deposit id -> attachments
+  const [lightbox, setLightbox] = useState(null); // enlarged proof image data URL
 
   const load = () => api.get('/admin/queues').then(setQueues).catch((e) => setState({ err: e.message }));
   useEffect(() => { load(); }, []);
@@ -70,9 +71,15 @@ export default function AdminQueues() {
                 {proofs[d.id] && proofs[d.id].length > 0 && (
                   <div className="proof-grid">
                     {proofs[d.id].map((a) => (
-                      <a key={a.id} href={a.data} target="_blank" rel="noreferrer">
+                      <button
+                        key={a.id}
+                        type="button"
+                        className="proof-thumb"
+                        onClick={() => setLightbox(a.data)}
+                        title="View full image"
+                      >
                         <img src={a.data} alt={`Proof for deposit #${d.id}`} />
-                      </a>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -140,6 +147,22 @@ export default function AdminQueues() {
           is never edited.
         </p>
       </div>
+
+      {lightbox && (
+        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setLightbox(null)}>
+          <div className="lightbox-inner" onClick={(e) => e.stopPropagation()}>
+            <img src={lightbox} alt="Payment proof" />
+            <div className="lightbox-actions">
+              <a className="btn btn-outline-light btn-sm" href={lightbox} download="payment-proof">
+                Download
+              </a>
+              <button type="button" className="btn btn-gold btn-sm" onClick={() => setLightbox(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
