@@ -225,7 +225,7 @@ function PositionCard({ position: p, onDone }) {
               </label>
               {err && <span className="field-error">{err}</span>}
               <button type="button" className="btn btn-gold btn-block" onClick={submitTopUp} disabled={busy}>
-                {busy ? 'Sending…' : 'I have sent the money'}
+                {busy ? 'Sending…' : 'Deposit sent'}
               </button>
             </div>
           )}

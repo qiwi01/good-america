@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
 import { useAuth } from './context/AuthContext.jsx';
 import PublicLayout from './layouts/PublicLayout.jsx';
 import PortalLayout from './layouts/PortalLayout.jsx';
@@ -40,14 +41,25 @@ function Protected({ children, roles }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="page-loading">Loading…</div>;
   if (!user) return <Navigate to="/login" replace />;
-  if (!user.email_verified_at) return <Navigate to="/verify-email" replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
   return children;
 }
 
+// Reset scroll to the top whenever the route changes, so each page starts at
+// the top instead of keeping the previous scroll position.
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
-    <Routes>
+    <>
+      <ScrollToTop />
+      <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
@@ -89,6 +101,7 @@ export default function App() {
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </>
   );
 }

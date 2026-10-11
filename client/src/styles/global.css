@@ -791,6 +791,45 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 
 /* Plan summary cards on the investments page */
+.plan-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.plans-heading {
+  margin: 40px 0 4px;
+  font-family: var(--serif);
+  color: var(--navy);
+  font-size: 1.5rem;
+}
+
+.plans-sub {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 26px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--off-white);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+
+.plan-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--gold);
+  box-shadow: 0 10px 28px rgba(20, 40, 63, 0.12);
+}
+
 .plan-card-rank {
   display: block;
   font-size: 0.75rem;
@@ -799,30 +838,50 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   font-weight: 700;
 }
 
-.plan-card-rate {
-  margin: 8px 0 0;
-  font-size: 2.4rem;
-  font-weight: 700;
+.plan-card h3 {
+  margin: 6px 0 0;
+  font-family: var(--serif);
   color: var(--navy);
+  font-size: 1.25rem;
+}
+
+.plan-card-rate {
+  margin: 12px 0 0;
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--gold);
   line-height: 1;
 }
 
 .plan-card-rate-label {
-  margin: 2px 0 0;
-  font-size: 0.8rem;
+  margin: 4px 0 0;
+  font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--muted);
 }
 
 .plan-card-band {
-  margin: 12px 0 8px;
+  margin: 16px 0 0;
   font-weight: 700;
+  color: var(--navy);
+  font-size: 1.02rem;
+}
+
+.plan-card-term {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(197, 166, 106, 0.16);
   color: var(--gold);
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
 .plan-card.is-top {
   border: 2px solid var(--gold);
+  background: #fbf7ee;
 }
 
 /* A row that just grew — flashed when a top-up or accrual lands. */
@@ -841,6 +900,33 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .link-gold:hover {
   text-decoration: underline;
 }
+
+/* Attorney portrait cards */
+.attorney-card { padding: 0; overflow: hidden; }
+
+.attorney-photo {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--off-white);
+}
+
+.attorney-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.attorney-card h3,
+.attorney-card p {
+  margin-left: 22px;
+  margin-right: 22px;
+}
+
+.attorney-card h3 { margin-top: 18px; }
+
+.attorney-card p:last-child { margin-bottom: 22px; }
 
 /* Payment panel — header, method flows, gift cards, proof images */
 .pay-panel-head {
@@ -926,20 +1012,36 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 
 .gift-type {
-  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
   background: #fff;
   cursor: pointer;
   font-size: 0.9rem;
   color: var(--navy);
+  transition: border-color 0.15s, background 0.15s;
 }
+
+.gift-type:hover { border-color: var(--gold); }
 
 .gift-type.is-active {
   border-color: var(--gold);
   background: #fbf7ee;
   font-weight: 600;
 }
+
+.gift-type-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+}
+
+.gift-type-label { line-height: 1; }
 
 .image-preview {
   display: flex;

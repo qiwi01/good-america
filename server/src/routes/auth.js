@@ -46,8 +46,8 @@ router.post('/register', authLimiter, async (req, res, next) => {
     const hash = await bcrypt.hash(String(password), 12);
     const token = crypto.randomBytes(32).toString('hex');
     const { rows } = await query(
-      `INSERT INTO users (email, password_hash, first_name, last_name, phone, email_token)
-       VALUES ($1,$2,$3,$4,$5,$6)
+      `INSERT INTO users (email, password_hash, first_name, last_name, phone, email_token, email_verified_at)
+       VALUES ($1,$2,$3,$4,$5,$6, now())
        RETURNING id, email, first_name, last_name, role, email_verified_at, created_at`,
       [String(email).toLowerCase(), hash, String(firstName).trim(), String(lastName).trim(),
        phone ? String(phone).trim() : null, token]

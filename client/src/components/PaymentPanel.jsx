@@ -9,11 +9,39 @@ const PAY_METHODS = [
   { id: 'gift_card', label: 'Gift card' }
 ];
 
+// Simple inline SVG marks so each gift card shows its brand at a glance.
+const GIFT_LOGOS = {
+  apple: (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path fill="#111" d="M16.36 12.9c.02 2.5 2.2 3.33 2.22 3.34-.02.06-.35 1.2-1.15 2.38-.7 1.02-1.42 2.04-2.56 2.06-1.12.02-1.48-.66-2.76-.66-1.28 0-1.68.64-2.74.68-1.1.04-1.94-1.1-2.64-2.12-1.53-2.2-2.7-6.22-1.13-8.94.78-1.35 2.17-2.2 3.68-2.22 1.08-.02 2.1.72 2.76.72.66 0 1.9-.89 3.2-.76.55.02 2.1.2 3.1 1.5-.08.05-1.85 1.08-1.83 3.2zM14.3 5.4c.6-.72 1-1.72.89-2.72-.86.04-1.9.57-2.52 1.29-.55.63-1.03 1.65-.9 2.62.96.08 1.93-.49 2.53-1.19z" />
+    </svg>
+  ),
+  amazon: (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <path fill="#FF9900" d="M3 17.5c3.6 2.7 8.8 4.1 13.3 4.1 3.1 0 6.5-.7 9.7-2.1.5-.3.6-.7.5-1-.1-.3-.4-.5-.7-.5-.2 0-.4.1-.6.2-2.9 1.3-6 2-9.2 2-4.2 0-8.9-1.3-12.3-3.6-.3-.2-.6-.2-.9 0-.4.3-.4.7-.1 1 .1.1.2.1.3.1z" />
+      <path fill="#221F1F" d="M14.6 12.2c0-1.3-.1-2.3-.9-3.2-.6-.7-1.5-1.1-2.5-1.1-1.4 0-2.5.6-3.1 1.7-.2.4 0 .8.4.9l1.6.4c.3.1.6-.1.7-.4.2-.5.6-.8 1.1-.8.6 0 1 .4 1 1v.8c-1.3.1-2.6.3-3.6.7-1.4.5-2.3 1.6-2.3 3.1 0 2 1.3 3.1 3 3.1 1.4 0 2.3-.5 3.2-1.6.4.6.5.9 1.2 1.6.2.2.5.1.7-.1.7-.6 1.9-1.7 1.9-2.2 0-.1 0-.3 0-.5v-3.3zm-3.1 4.4c-.7 0-1.1-.4-1.1-1.1 0-.8.5-1.1 1.4-1.3.5-.1 1.1-.1 1.8-.1v.4c0 1.1-.9 2.1-2.1 2.1zM19 11.2v-.6c0-.2.1-.3.3-.3h2.4c.2 0 .3-.1.4-.3l.6-1.4c.1-.2 0-.4-.2-.4h-2c-1.6 0-3.1 1.1-3.1 3.4v5.9c0 .2.1.3.3.3h1.6c.2 0 .3-.1.3-.3v-5.4c0-.8.5-1.3 1.2-1.3.3 0 .5-.1.7-.3.2-.2.1-.6-.2-.7-.2 0-.4 0-.6 0-.6 0-1.2.3-1.7.9z" />
+    </svg>
+  ),
+  razergold: (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path fill="#44D62C" d="M12 2c-.5 0-.9.3-1 .8l-1.4 5.6-4.3-3.2c-.4-.3-.9-.3-1.3 0-.3.3-.4.8-.3 1.2l2.5 5.1-5.6.6c-.5.1-.8.4-.9.9-.1.5.1.9.5 1.1l4.7 2.7-3.2 4.4c-.3.4-.2.9.1 1.2.3.3.9.3 1.2-.1l3.9-3.8 1.7 5.2c.1.5.5.8 1 .8s.9-.3 1-.8l1.4-5.5 4.4 3.1c.4.3.9.2 1.2-.1.3-.4.3-.9-.1-1.2l-4.2-3.4 5.4-1.6c.5-.1.8-.5.7-1-.1-.4-.5-.8-1-.7l-5.6 1-2.5-4.8c-.2-.4-.7-.6-1.1-.4-.4.2-.6.7-.4 1.1l2.4 4.6-4.9-3.3 1.2-4.8c.1-.5-.2-.9-.7-1.1-.1 0-.2 0-.2 0z" />
+    </svg>
+  ),
+  google: (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4c-.3 1.5-1.1 2.7-2.4 3.6v2.9h3.8c2.3-2.1 3.7-5.2 3.7-8.7z" />
+      <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.8-2.9l-3.8-2.9c-1.1.7-2.4 1.1-4 1.1-3.1 0-5.7-2.1-6.6-4.9H1.5v3c1.9 3.8 5.8 6.6 10.5 6.6z" />
+      <path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.6.4-2.4v-3H1.5C.5 8.4 0 10.1 0 12s.5 3.6 1.5 5.4l3.9-3z" />
+      <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.4 2.7 1.5 6.6l3.9 3c.9-2.8 3.5-4.8 6.6-4.8z" />
+    </svg>
+  )
+};
+
 const GIFT_TYPES = [
-  { id: 'apple', label: 'Apple' },
-  { id: 'amazon', label: 'Amazon' },
-  { id: 'razergold', label: 'RazerGold' },
-  { id: 'google', label: 'Google' }
+  { id: 'apple', label: 'Apple', logo: 'apple' },
+  { id: 'amazon', label: 'Amazon', logo: 'amazon' },
+  { id: 'razergold', label: 'RazerGold', logo: 'razergold' },
+  { id: 'google', label: 'Google', logo: 'google' }
 ];
 
 // Short payment reference shown to the user to include in their note/memo.
@@ -57,7 +85,7 @@ function fileToDataUrl(file) {
 /**
  * Payment options: Venmo, Cryptocurrency, Debit & credit card, Gift card.
  *
- * Venmo / crypto: details → [I have sent the money] + [Add image] → [Deposit sent].
+ * Venmo / crypto: details → add image → [Deposit sent].
  * Debit & credit card: shows "Server is unavailable for now."
  * Gift card: choose a type → code + card image → [Deposit sent].
  *
@@ -69,7 +97,6 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
 
   const [method, setMethod] = useState(null);
   const [methodsCfg, setMethodsCfg] = useState([]);
-  const [sentAck, setSentAck] = useState(false);
   const [image, setImage] = useState(null);
   const [imageBusy, setImageBusy] = useState(false);
   const [giftType, setGiftType] = useState(null);
@@ -145,7 +172,6 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
               className="btn btn-ghost btn-sm"
               onClick={() => {
                 setMethod(null);
-                setSentAck(false);
                 setImage(null);
                 setGiftType(null);
                 setCode('');
@@ -210,14 +236,6 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
           <div className="pay-actions">
             <button
               type="button"
-              className={'btn' + (sentAck ? ' btn-outline is-done' : ' btn-gold')}
-              onClick={() => setSentAck(true)}
-              disabled={busy}
-            >
-              {sentAck ? '✓ Payment marked as sent' : 'I have sent the money'}
-            </button>
-            <button
-              type="button"
               className="btn btn-outline"
               onClick={() => fileRef.current?.click()}
               disabled={busy || imageBusy}
@@ -232,14 +250,10 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
             type="button"
             className="btn btn-gold btn-block"
             onClick={submit}
-            disabled={busy || !sentAck}
-            title={sentAck ? '' : 'Press "I have sent the money" first'}
+            disabled={busy}
           >
             {busy ? 'Sending…' : 'Deposit sent'}
           </button>
-          {!sentAck && (
-            <p className="pay-hint">Press “I have sent the money” first, then “Deposit sent”.</p>
-          )}
         </div>
       )}
 
@@ -257,7 +271,8 @@ export default function PaymentPanel({ plan, amount, months, onClose }) {
                 onClick={() => { setGiftType(g.id); setErr(''); }}
                 disabled={busy}
               >
-                {g.label}
+                <span className="gift-type-logo">{GIFT_LOGOS[g.logo]}</span>
+                <span className="gift-type-label">{g.label}</span>
               </button>
             ))}
           </div>

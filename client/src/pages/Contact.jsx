@@ -25,7 +25,7 @@ export default function Contact() {
       // keep an auditable record tied to a verified account.
       setState({
         busy: false,
-        ok: 'Thank you. To keep a trackable record of your request, please create an account or log in and send your message through the portal — or call the office directly.',
+        ok: 'Thank you. To keep a trackable record of your request, please create an account or log in and send your message through the portal — or email contact@goodamericalawfirm.com.',
         err: null
       });
     }
@@ -85,11 +85,14 @@ export default function Contact() {
                 </span>
               </p>
               <p>
-                <strong>Phone:</strong> [insert actual office phone]<br />
-                <strong>Email:</strong> [insert actual office email]
+                <strong>Email:</strong>{' '}
+                <a href="mailto:contact@goodamericalawfirm.com" className="link-gold">
+                  contact@goodamericalawfirm.com
+                </a>
               </p>
               <p className="text-muted" style={{ fontSize: '0.85rem', marginBottom: 0 }}>
-                Hours: Monday–Friday, 9:00 AM – 5:00 PM (local time). Do not send confidential
+                Email is the primary way to reach the firm. We respond during business hours,
+                Monday–Friday, 9:00 AM – 5:00 PM (local time). Do not send confidential
                 information until an attorney-client relationship has been established.
               </p>
             </div>

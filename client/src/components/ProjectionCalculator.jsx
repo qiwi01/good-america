@@ -27,13 +27,16 @@ export function projectOutcome(amountStr, ratePct, months) {
 /**
  * Choose an amount and a term, see the outcome, then pay.
  * Not signed in -> go to /login and come back to the same selection.
- * Signed in     -> payment options, then "I have sent the money".
+ * Signed in     -> payment options, then "Deposit sent".
  */
-export default function ProjectionCalculator({ plans }) {
+export default function ProjectionCalculator({ plans, selectedPlan, onSelectPlan }) {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [slug, setSlug] = useState(plans[0]?.slug || '');
+  const [internalSlug, setInternalSlug] = useState(plans[0]?.slug || '');
+  // When the parent controls selection (the Investments page cards), honour it;
+  // otherwise fall back to the calculator's own state.
+  const slug = selectedPlan || internalSlug;
   const plan = plans.find((p) => p.slug === slug) || plans[0];
 
   const min = Number(plan?.minAmount || 0);
@@ -49,7 +52,8 @@ export default function ProjectionCalculator({ plans }) {
 
   function changePlan(nextSlug) {
     const next = plans.find((p) => p.slug === nextSlug);
-    setSlug(nextSlug);
+    setInternalSlug(nextSlug);
+    if (onSelectPlan) onSelectPlan(nextSlug);
     setPayOpen(false);
     setBanner(null);
     setAmountError('');
@@ -71,7 +75,8 @@ export default function ProjectionCalculator({ plans }) {
       if (!saved || !plans.length) return;
       const match = plans.find((p) => p.slug === saved.slug);
       if (!match) return;
-      setSlug(saved.slug);
+      setInternalSlug(saved.slug);
+      if (onSelectPlan) onSelectPlan(saved.slug);
       if (saved.amount) setAmount(String(saved.amount));
       if (saved.months) setMonths(Number(saved.months));
     } catch { /* ignore a malformed saved selection */ }

@@ -7,6 +7,8 @@ import ActiveInvestments from '../components/ActiveInvestments.jsx';
 export default function Investments() {
   const [offerings, setOfferings] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Which plan the cards highlight; also seeds the calculator's open selection.
+  const [selectedPlan, setSelectedPlan] = useState('');
 
   useEffect(() => {
     api.get('/investments')
@@ -63,26 +65,36 @@ export default function Investments() {
 
           {plans.length > 0 && (
             <>
+              <div className="calc-wrap" id="outcome-calculator">
+                <ProjectionCalculator plans={plans} selectedPlan={selectedPlan} onSelectPlan={setSelectedPlan} />
+              </div>
+
+              <h2 className="plans-heading">Choose your plan</h2>
+              <p className="plans-sub">
+                Three tiers. The more you invest, the bigger the rate — and the longer you hold,
+                the more you earn.
+              </p>
               <div className="plan-cards">
                 {plans.map((p, i) => (
-                  <div key={p.id} className={'plan-card' + (i === plans.length - 1 ? ' is-top' : '')}>
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={'plan-card' + (i === plans.length - 1 ? ' is-top' : '')}
+                    onClick={() => {
+                      const el = document.getElementById('outcome-calculator');
+                      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                  >
                     <span className="plan-card-rank">0{i + 1}</span>
                     <h3>{p.title}</h3>
-                    <p className="plan-card-rate">{p.rate.toFixed(2)}%</p>
+                    <p className="plan-card-rate">{p.rate.toFixed(0)}%</p>
                     <p className="plan-card-rate-label">base annual rate</p>
                     <p className="plan-card-band">
                       {money(p.minAmount)} – {p.maxAmount ? money(p.maxAmount) : 'no limit'}
                     </p>
-                    <p className="text-muted">{p.summary}</p>
-                    <span className="badge badge-navy">
-                      {p.minTermMonths}–{p.maxTermMonths} months
-                    </span>
-                  </div>
+                    <span className="plan-card-term">{p.minTermMonths}–{p.maxTermMonths} months</span>
+                  </button>
                 ))}
-              </div>
-
-              <div className="calc-wrap">
-                <ProjectionCalculator plans={plans} />
               </div>
             </>
           )}

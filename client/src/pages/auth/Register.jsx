@@ -10,37 +10,30 @@ export default function Register() {
 
   const submit = async (e) => {
     e.preventDefault();
-    setState({ busy: true, err: null, ok: null, url: null });
+    setState({ busy: true, err: null, ok: null });
     try {
-      const data = await api.post('/auth/register', form);
-      setState({
-        busy: false,
-        ok: 'Account created. Check your inbox for the verification link, then sign in.',
-        url: data.verificationUrl || null
-      });
+      await api.post('/auth/register', form);
+      // Accounts are verified on creation, so log the user straight in.
+      try {
+        await api.post('/auth/login', {
+          email: form.email,
+          password: form.password
+        });
+        window.location.assign('/');
+      } catch (loginErr) {
+        // An MFA-protected account needs the code step on the login page.
+        if (loginErr.message === 'MFA_CODE_REQUIRED') {
+          sessionStorage.setItem('pendingLoginEmail', form.email);
+          window.location.assign('/login');
+        } else {
+          // Any other login hiccup: send them to log in manually.
+          window.location.assign('/login');
+        }
+      }
     } catch (err) {
-      setState({ busy: false, err: err.message, ok: null });
+      setState({ busy: false, err: err.message });
     }
   };
-
-  if (state.ok) {
-    return (
-      <section className="section">
-        <div className="container">
-          <div className="card" style={{ maxWidth: 520, margin: '0 auto' }}>
-            <h1 style={{ fontSize: '1.5rem', marginTop: 0 }}>Verify your email</h1>
-            <div className="form-success">{state.ok}</div>
-            {state.url && (
-              <p className="hint mt-2">
-                Dev mode — verification link: <a href={state.url}>{state.url}</a>
-              </p>
-            )}
-            <Link to="/login" className="btn btn-navy mt-2">Go to login</Link>
-          </div>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <section className="section">
