@@ -9,7 +9,6 @@ import About from './pages/About.jsx';
 import LegalServices from './pages/LegalServices.jsx';
 import Attorneys from './pages/Attorneys.jsx';
 import Investments from './pages/Investments.jsx';
-import InvestmentDetail from './pages/InvestmentDetail.jsx';
 import Insights from './pages/Insights.jsx';
 import Faqs from './pages/Faqs.jsx';
 import Contact from './pages/Contact.jsx';
@@ -55,7 +54,9 @@ export default function App() {
         <Route path="/legal-services" element={<LegalServices />} />
         <Route path="/attorneys" element={<Attorneys />} />
         <Route path="/investments" element={<Investments />} />
-        <Route path="/investments/:slug" element={<InvestmentDetail />} />
+        {/* The 3 plans and their calculator live inline on /investments now;
+            any legacy /investments/:slug link just returns to the plans page. */}
+        <Route path="/investments/:slug" element={<Navigate to="/investments" replace />} />
         <Route path="/insights" element={<Insights />} />
         <Route path="/faqs" element={<Faqs />} />
         <Route path="/contact" element={<Contact />} />

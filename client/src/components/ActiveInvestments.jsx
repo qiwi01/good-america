@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api, money, fmtDate } from '../services/api.js';
 import { METHODS } from './ProjectionCalculator.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 /**
  * The user's investments, shown above the plans.
@@ -9,12 +10,21 @@ import { METHODS } from './ProjectionCalculator.jsx';
  * Refreshes on an interval so growth is visible without a manual reload.
  */
 export default function ActiveInvestments() {
+  const { user, loading: authLoading } = useAuth();
   const [positions, setPositions] = useState([]);
   const [pendingDeposits, setPendingDeposits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState(null);
 
   const load = useCallback(async () => {
+    // No session cookie for visitors: skip the authed endpoints entirely.
+    // Firing them logged-out only produces 401 console noise.
+    if (!user) {
+      setPositions([]);
+      setPendingDeposits([]);
+      setLoading(false);
+      return;
+    }
     try {
       const [pos, dep] = await Promise.all([
         api.get('/api/investments/positions/all'),
@@ -29,13 +39,17 @@ export default function ActiveInvestments() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
+    if (authLoading) return; // wait until /auth/me resolves
     load();
+    // Logged-out visitors need no polling: there is nothing to refresh and
+    // polling would only repeat unauthenticated requests every minute.
+    if (!user) return;
     const id = setInterval(load, 60000); // every minute
     return () => clearInterval(id);
-  }, [load]);
+  }, [load, user, authLoading]);
 
   if (loading || (!positions.length && !pendingDeposits.length)) return null;
 

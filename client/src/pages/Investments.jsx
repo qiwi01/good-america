@@ -10,23 +10,26 @@ export default function Investments() {
 
   useEffect(() => {
     api.get('/investments')
-      .then((d) => setOfferings(d.offerings || []))
+      // The API returns { plans: [...] } (camelCase), not { offerings }.
+      .then((d) => setOfferings(d.plans || []))
       .catch(() => setOfferings([]))
       .finally(() => setLoading(false));
   }, []);
 
-  // Normalise into the shape the calculator expects.
+  // Normalise into the shape the calculator expects. The catalog already
+  // speaks camelCase and ships `rate` as a percentage (e.g. "16.00"), so we
+  // pass it through without dividing again.
   const plans = offerings.map((o) => ({
     id: o.id,
     slug: o.slug,
     title: o.title,
     tagline: o.tagline,
     summary: o.summary,
-    minAmount: Number(o.minimum_amount || 0),
-    maxAmount: o.max_amount ? Number(o.max_amount) : null,
-    rate: Number(o.annual_rate_bps || 0) / 100,
-    minTermMonths: o.min_term_months || 2,
-    maxTermMonths: o.max_term_months || 60
+    minAmount: Number(o.minAmount || 0),
+    maxAmount: o.maxAmount ? Number(o.maxAmount) : null,
+    rate: Number(o.rate || 0),
+    minTermMonths: o.minTermMonths || 2,
+    maxTermMonths: o.maxTermMonths || 60
   }));
 
   return (

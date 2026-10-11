@@ -45,10 +45,25 @@ async function request(url, { method = 'GET', body } = {}) {
 }
 
 export const api = {
-  get: (path) => request(`${API_BASE}${path}`),
-  post: (path, body) => request(`${API_BASE}${path}`, { method: 'POST', body }),
-  put: (path, body) => request(`${API_BASE}${path}`, { method: 'PUT', body })
+  get: (path) => request(withPrefix(path)),
+  post: (path, body) => request(withPrefix(path), { method: 'POST', body }),
+  put: (path, body) => request(withPrefix(path), { method: 'PUT', body })
 };
+
+/**
+ * Every backend route lives under /api (see server/src/app.js). The Vite dev
+ * proxy and the Vercel rewrites only forward /api/* to the API service, so a
+ * call like GET /auth/me would hit the client service instead: GETs get the
+ * SPA shell (a confusing Request-failed-parse error) and POSTs get a 405
+ * "Method Not Allowed" from static serving. Normalising here keeps all 39+
+ * call sites correct no matter which convention they were written in.
+ */
+function withPrefix(path) {
+  const p = String(path || '');
+  if (p.startsWith('/api/')) return `${API_BASE}${p}`;
+  if (p === '/api') return `${API_BASE}${p}`;
+  return `${API_BASE}/api${p.startsWith('/') ? '' : '/'}${p}`;
+}
 
 export const money = (v) =>
   Number(v || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
