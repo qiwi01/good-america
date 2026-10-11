@@ -4,6 +4,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 
+import { query } from './db/pool.js';
 import authRoutes from './routes/auth.js';
 import accountRoutes from './routes/account.js';
 import fundingRoutes from './routes/funding.js';
@@ -31,7 +32,27 @@ app.use('/api', rateLimit({
   legacyHeaders: false
 }));
 
-app.get('/api/health', (req, res) => res.json({ ok: true, service: 'good-america-law-firm' }));
+// Diagnostic health check: also probes the database so deploy-time problems
+// (missing DATABASE_URL, unreachable host, or un-run migrations) are visible
+// at a glance instead of surfacing as opaque 500s on real routes.
+app.get('/api/health', async (req, res) => {
+  const base = { ok: true, service: 'good-america-law-firm' };
+  if (!process.env.DATABASE_URL) {
+    return res.status(503).json({
+      ...base, ok: false, db: 'DATABASE_URL is not set on this environment'
+    });
+  }
+  try {
+    const { rows } = await query('SELECT COUNT(*)::int AS n FROM offerings');
+    return res.json({ ...base, db: 'ok', offerings: rows[0].n });
+  } catch (err) {
+    return res.status(503).json({
+      ...base, ok: false,
+      db: 'unreachable or un-migrated',
+      detail: String(err.message || err).slice(0, 200)
+    });
+  }
+});
 
 app.use('/api/auth', authRoutes);
 app.use('/api/account', accountRoutes);
