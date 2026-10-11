@@ -93,12 +93,13 @@ function fileToDataUrl(file) {
  * Reused in two places:
  *  - the investments page (with a `plan` + `months`, funding that plan)
  *  - the portal Funding page (a plain cash deposit, no plan)
+ *  - a position card's "Increase investment" (with `targetId`, a top-up)
  *
  * On submit the modal closes immediately and a "processed" notice is shown,
  * then the request is sent to the admin in the background so the user is never
  * stuck waiting.
  */
-export default function PaymentPanel({ plan = null, amount, months = null, onClose, onSubmitted }) {
+export default function PaymentPanel({ plan = null, amount, months = null, targetId = null, onClose, onSubmitted }) {
   const navigate = useNavigate();
 
   const [method, setMethod] = useState(null);
@@ -151,6 +152,10 @@ export default function PaymentPanel({ plan = null, amount, months = null, onClo
   }
 
   async function submit() {
+    if (!amount || Number(amount) <= 0) {
+      setErr('Enter a valid amount first.');
+      return;
+    }
     if (method === 'gift_card' && !giftType) {
       setErr('Choose the gift card type first.');
       return;
@@ -164,25 +169,21 @@ export default function PaymentPanel({ plan = null, amount, months = null, onClo
       return;
     }
 
-    // Close the modal and show the "processed" notice right away, so the user
-    // is never stuck on a "Sending…" button. The request is then sent to the
-    // admin in the background; the deposit appears as pending once it lands.
-    const payload = {
-      method,
-      amount: Number(amount).toFixed(2),
-      reference: method === 'gift_card' ? code.trim() : reference,
-      termMonths: months != null ? Number(months) : undefined,
-      ...(plan ? { slug: plan.slug } : {}),
+    const paymentReference = method === 'gift_card' ? code.trim() : reference;
+    const extra = {
       ...(method === 'crypto' ? { cryptoNetwork: selectedNet.label } : {}),
       ...(method === 'gift_card' ? { giftCardType: giftType } : {}),
       ...(image ? { image } : {})
     };
 
+    // Close the modal and show the "processed" notice right away, so the user
+    // is never stuck on a "Sending…" button. The request is then sent to the
+    // admin in the background; the deposit appears as pending once it lands.
     onClose();
     sessionStorage.removeItem('pendingPlan');
     if (onSubmitted) {
       onSubmitted();
-    } else {
+    } else if (!targetId) {
       // Investments page: flash the short "deposit processed" banner.
       navigate('/investments', { state: { depositProcessed: true }, replace: true });
     }
@@ -190,7 +191,24 @@ export default function PaymentPanel({ plan = null, amount, months = null, onClo
     // Fire-and-forget: send the deposit details to the admin without blocking.
     setBusy(true);
     try {
-      await api.post('/api/funding/deposits', payload);
+      if (targetId) {
+        // Increase investment (top-up): same payment details, same admin queue.
+        await api.post(`/api/investments/positions/${targetId}/top-up`, {
+          method,
+          amount: Number(amount).toFixed(2),
+          reference: paymentReference,
+          ...extra
+        });
+      } else {
+        await api.post('/api/funding/deposits', {
+          method,
+          amount: Number(amount).toFixed(2),
+          reference: paymentReference,
+          termMonths: months != null ? Number(months) : undefined,
+          ...(plan ? { slug: plan.slug } : {}),
+          ...extra
+        });
+      }
     } catch (e) {
       // The modal is already closed; surface the error as a soft console note.
       // (A retry can be made from the portal Funding page.)

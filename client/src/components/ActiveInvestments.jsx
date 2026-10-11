@@ -1,12 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api, money, fmtDate } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
-
-// Top-up accepts the same manual-confirmation methods as the main flow.
-const TOPUP_METHODS = [
-  { id: 'crypto', label: 'Cryptocurrency', placeholder: 'e.g. 0x9f2ca41b (transaction hash)' },
-  { id: 'venmo', label: 'Venmo', placeholder: 'Venmo transaction ID' }
-];
+import PaymentPanel from './PaymentPanel.jsx';
 
 /**
  * The user's investments, shown above the plans.
@@ -48,18 +43,33 @@ export default function ActiveInvestments() {
     return () => clearInterval(id);
   }, [load, user, authLoading]);
 
+  // Keep the notice visible long enough for the user to read it.
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 20000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
   if (loading || !positions.length) return null;
 
   return (
     <section className="active-investments">
       <div className="active-investments-head">
-        <h2>Your investments</h2>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={load}>
+        <div>
+          <span className="eyebrow">Your portfolio</span>
+          <h2>Your investments</h2>
+        </div>
+        <button type="button" className="btn btn-outline btn-sm" onClick={load}>
           Refresh
         </button>
       </div>
 
-      {notice && <div className="inline-notice is-pending">{notice}</div>}
+      {notice && (
+        <div className="inline-notice is-ok" role="status">
+          <span className="inline-notice-dot" />
+          <span>{notice}</span>
+        </div>
+      )}
 
       <div className="active-grid">
         {positions.map((p) => (
@@ -71,44 +81,14 @@ export default function ActiveInvestments() {
 }
 
 function PositionCard({ position: p, onDone }) {
-  const [topUpOpen, setTopUpOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
   const [topUpAmount, setTopUpAmount] = useState('');
-  const [topUpMethod, setTopUpMethod] = useState('crypto');
-  const [topUpRef, setTopUpRef] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
 
   const isLive = p.status === 'active';
   const isClosed = p.status === 'closed';
 
-  async function submitTopUp() {
-    const n = Number(topUpAmount);
-    if (!n || n <= 0) {
-      setErr('Enter an amount to add.');
-      return;
-    }
-    if (topUpRef.trim().length < 4) {
-      setErr('Enter the payment reference or transaction ID.');
-      return;
-    }
-    setBusy(true);
-    setErr('');
-    try {
-      await api.post(`/api/investments/positions/${p.id}/top-up`, {
-        method: topUpMethod,
-        reference: topUpRef.trim(),
-        amount: n.toFixed(2)
-      });
-      setTopUpOpen(false);
-      setTopUpAmount('');
-      setTopUpRef('');
-      onDone(`Added ${money(n)} to your ${p.offeringTitle} plan — waiting for confirmation.`);
-    } catch (e) {
-      setErr(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const topUpNum = Number(topUpAmount);
+  const topUpValid = topUpAmount !== '' && Number.isFinite(topUpNum) && topUpNum > 0;
 
   return (
     <div className={'position-card' + (isLive ? ' is-live' : ' is-pending')}>
@@ -164,50 +144,48 @@ function PositionCard({ position: p, onDone }) {
         </p>
       )}
 
-      {isLive && !isClosed && (
+      {!isClosed && (
         <>
-          <button type="button" className="btn btn-ghost btn-sm btn-block" onClick={() => setTopUpOpen((v) => !v)}>
-            {topUpOpen ? 'Close' : 'Add money to this plan'}
-          </button>
-
-          {topUpOpen && (
-            <div className="topup-panel">
-              <label className="field">
-                <span className="field-label">Amount to add</span>
-                <div className="amount-input">
-                  <span className="amount-prefix">$</span>
-                  <input
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    value={topUpAmount}
-                    onChange={(e) => { setTopUpAmount(e.target.value); setErr(''); }}
-                  />
-                </div>
-              </label>
-              <label className="field">
-                <span className="field-label">Payment method</span>
-                <select value={topUpMethod} onChange={(e) => setTopUpMethod(e.target.value)}>
-                  {/* Gift cards need the type + photo flow, which lives on the
-                      main payment panel; card processing is unavailable. */}
-                  {TOPUP_METHODS.map((m) => (
-                    <option key={m.id} value={m.id}>{m.label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span className="field-label">Payment reference or transaction ID</span>
+          <div className="increase-box">
+            <label className="field">
+              <span className="field-label">Amount to add</span>
+              <div className="amount-input">
+                <span className="amount-prefix">$</span>
                 <input
-                  type="text"
-                  value={topUpRef}
-                  onChange={(e) => { setTopUpRef(e.target.value); setErr(''); }}
-                  placeholder={TOPUP_METHODS.find((m) => m.id === topUpMethod)?.placeholder}
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="e.g. 500"
+                  value={topUpAmount}
+                  onChange={(e) => setTopUpAmount(e.target.value)}
                 />
-              </label>
-              {err && <span className="field-error">{err}</span>}
-              <button type="button" className="btn btn-gold btn-block" onClick={submitTopUp} disabled={busy}>
-                {busy ? 'Sending…' : 'Deposit sent'}
-              </button>
+              </div>
+            </label>
+            <button
+              type="button"
+              className="btn btn-gold btn-lg btn-block increase-btn"
+              onClick={() => setPayOpen(true)}
+              disabled={!topUpValid}
+            >
+              Increase investment
+            </button>
+          </div>
+
+          {payOpen && (
+            <div className="pay-modal" role="dialog" aria-modal="true">
+              <div className="pay-modal-backdrop" onClick={() => setPayOpen(false)} />
+              <div className="pay-modal-body">
+                <PaymentPanel
+                  amount={topUpAmount}
+                  targetId={p.id}
+                  onClose={() => setPayOpen(false)}
+                  onSubmitted={() => {
+                    setPayOpen(false);
+                    setTopUpAmount('');
+                    onDone(`Added ${money(topUpNum)} to your ${p.offeringTitle} plan — waiting for confirmation.`);
+                  }}
+                />
+              </div>
             </div>
           )}
         </>

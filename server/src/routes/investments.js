@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { query } from '../db/pool.js';
+import { query, withTransaction } from '../db/pool.js';
 import { requireAuth, requireVerified } from '../middleware/auth.js';
 import { audit } from '../middleware/audit.js';
 import { isValidAmount, cmpMoney, normalizeMoney, addMoney } from '../lib/money.js';
@@ -106,15 +106,36 @@ router.post('/positions/:id/top-up', requireAuth, requireVerified, async (req, r
     const method = req.body.method;
     const reference = req.body.reference;
     const amount = String(req.body.amount);
+    const giftCardType = req.body.giftCardType;
+    const image = req.body.image;
+    const GIFT_CARD_TYPES = ['apple', 'amazon', 'razergold', 'google'];
 
     if (!FUNDING_METHODS.includes(method)) {
       return res.status(400).json({ error: 'Invalid funding method' });
+    }
+    if (method === 'debit_card') {
+      return res.status(503).json({ error: 'Server is unavailable for now.' });
     }
     if (!reference || String(reference).trim().length < 4) {
       return res.status(400).json({ error: 'Payment reference or transaction ID is required' });
     }
     if (!isValidAmount(amount) || cmpMoney(amount, '0.00') <= 0) {
       return res.status(400).json({ error: 'Enter a valid amount, for example 500.00' });
+    }
+    if (method === 'gift_card' && !GIFT_CARD_TYPES.includes(String(giftCardType || '').toLowerCase())) {
+      return res.status(400).json({ error: 'Choose a gift card type: Apple, Amazon, RazerGold or Google' });
+    }
+    // Optional proof image (payment receipt / gift card photo) as a data URL.
+    let imageData = null;
+    let imageMime = null;
+    if (image) {
+      const match = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(image));
+      if (!match) return res.status(400).json({ error: 'Unsupported image — use a JPEG, PNG or WebP photo' });
+      if (match[2].length > 8_000_000) {
+        return res.status(400).json({ error: 'Image is too large — maximum 6 MB' });
+      }
+      imageMime = match[1].replace('jpg', 'jpeg');
+      imageData = String(image);
     }
 
     const found = await query(
@@ -135,13 +156,23 @@ router.post('/positions/:id/top-up', requireAuth, requireVerified, async (req, r
       });
     }
 
-    const inserted = await query(
-      'INSERT INTO deposit_requests' +
-      ' (user_id, method, amount, reference, offering_id, term_months, rate_bps, top_up_for)' +
-      ' VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
-      [req.user.id, method, amount, String(reference).trim(),
-        pos.offering_id, pos.term_months, pos.rate_bps, pos.id]
-    );
+    const inserted = await withTransaction(async (client) => {
+      const r = await client.query(
+        'INSERT INTO deposit_requests' +
+        ' (user_id, method, amount, reference, offering_id, term_months, rate_bps, top_up_for, gift_card_type)' +
+        ' VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id',
+        [req.user.id, method, amount, String(reference).trim(),
+          pos.offering_id, pos.term_months, pos.rate_bps, pos.id,
+          method === 'gift_card' ? String(giftCardType).toLowerCase() : null]
+      );
+      if (imageData) {
+        await client.query(
+          `INSERT INTO deposit_attachments (deposit_id, mime, data) VALUES ($1,$2,$3)`,
+          [r.rows[0].id, imageMime, imageData]
+        );
+      }
+      return r;
+    });
 
     await query(
       'INSERT INTO notifications (user_id, title, body) VALUES ($1,$2,$3)',

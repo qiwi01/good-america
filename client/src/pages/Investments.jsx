@@ -27,13 +27,15 @@ export default function Investments() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Returning from a submitted deposit: flash a short "processed" notice.
+  // Returning from a submitted deposit: show the "processed" notice long
+  // enough to read, and scroll to the top so the user actually sees it.
   useEffect(() => {
     if (location.state?.depositProcessed) {
       setProcessed(true);
       // Clear it so a later refresh or back-navigation does not re-show it.
       window.history.replaceState({}, '');
-      const t = setTimeout(() => setProcessed(false), 8000);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      const t = setTimeout(() => setProcessed(false), 20000);
       return () => clearTimeout(t);
     }
   }, [location.state]);
