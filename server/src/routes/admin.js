@@ -3,6 +3,7 @@ import { query, withTransaction } from '../db/pool.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { audit } from '../middleware/audit.js';
 import { normalizeMoney, cmpMoney, addMoney } from '../lib/money.js';
+import { notifyUser } from '../lib/telegram.js';
 import { runAccrualTick } from '../jobs/interestJob.js';
 
 const router = Router();
@@ -85,6 +86,11 @@ router.post('/deposits/:id/confirm', async (req, res, next) => {
         ? `Your $${normalizeMoney(d.amount)} deposit is completed and your investment is recorded. It will start earning once it is activated.`
         : `Your $${normalizeMoney(d.amount)} ${d.method} deposit has been confirmed.`]
     );
+    await notifyUser(d.user_id,
+      `<b>Deposit confirmed</b>\n` +
+      `Your $${normalizeMoney(d.amount)} ${d.method} deposit was confirmed` +
+      (investmentId ? ' and recorded as an investment. It starts earning once activated.' : ' and credited to your cash balance.')
+    );
     await audit(req, 'deposit.confirmed', 'deposit', d.id,
       { amount: normalizeMoney(d.amount), method: d.method, investmentId });
     res.json({ ok: true, investmentId });
@@ -115,6 +121,10 @@ router.post('/investments/:id/go-live', async (req, res, next) => {
     await query(
       `INSERT INTO notifications (user_id, title, body) VALUES ($1,'Investment is now live',$2)`,
       [row.user_id, `Your $${normalizeMoney(row.principal)} ${row.offering_title} investment is now earning.`]
+    );
+    await notifyUser(row.user_id,
+      `<b>Investment is now live</b>\n` +
+      `Your $${normalizeMoney(row.principal)} ${row.offering_title} investment is now earning interest.`
     );
     await audit(req, 'investment.go_live', 'investment', row.id,
       { principal: normalizeMoney(row.principal) });
@@ -180,6 +190,10 @@ router.post('/withdrawals/:id/approve', async (req, res, next) => {
     await query(
       `INSERT INTO notifications (user_id, title, body) VALUES ($1,'Withdrawal approved',$2)`,
       [row.user_id, `Your $${normalizeMoney(row.amount)} withdrawal has been approved for payment.`]
+    );
+    await notifyUser(row.user_id,
+      `<b>Withdrawal approved</b>\n` +
+      `Your $${normalizeMoney(row.amount)} withdrawal has been approved for payment.`
     );
     await audit(req, 'withdrawal.approved', 'withdrawal', row.id, { amount: normalizeMoney(row.amount) });
     res.json({ ok: true });

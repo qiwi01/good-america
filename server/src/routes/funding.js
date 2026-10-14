@@ -4,6 +4,7 @@ import { requireAuth, requireVerified } from '../middleware/auth.js';
 import { audit } from '../middleware/audit.js';
 import { isValidAmount, cmpMoney, normalizeMoney } from '../lib/money.js';
 import { effectiveRateBps } from '../lib/rates.js';
+import { notifyAdmin } from '../lib/telegram.js';
 import { cashBalance } from './account.js';
 
 const router = Router();
@@ -150,6 +151,16 @@ router.post('/deposits', async (req, res, next) => {
       `INSERT INTO notifications (user_id, title, body)
        VALUES ($1, 'Deposit request received', $2)`,
       [req.user.id, `Your ${cfg.label} deposit of $${amount}${p ? ` for the ${p.title} plan` : ''} is pending review.`]
+    );
+    // Alert the admin on Telegram that a deposit is awaiting review.
+    await notifyAdmin(
+      `<b>Deposit awaiting review</b>\n` +
+      `Amount: $${amount}\n` +
+      `Method: ${cfg.label}${method === 'gift_card' ? ` (${String(giftCardType).toLowerCase()})` : ''}\n` +
+      `Reference: ${String(reference).trim()}\n` +
+      (p ? `Plan: ${p.title} · ${months} mo\n` : '') +
+      (imageData ? 'Photo: attached\n' : '') +
+      `User: ${req.user.email || req.user.id}`
     );
     await audit(req, 'deposit.requested', 'deposit', rows[0].id, {
       method, amount, plan: p ? p.title : null, giftCardType: method === 'gift_card' ? giftCardType : null, hasImage: Boolean(imageData)

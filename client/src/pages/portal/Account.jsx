@@ -9,6 +9,8 @@ export default function Account() {
   const [pw, setPw] = useState({ current: '', next: '' });
   const [positions, setPositions] = useState([]);
   const [tickets, setTickets] = useState([]);
+  const [tg, setTg] = useState({ linked: false, telegramId: null });
+  const [tgCode, setTgCode] = useState('');
 
   // Personal investments and support requests shown alongside the profile.
   useEffect(() => {
@@ -18,7 +20,30 @@ export default function Account() {
     api.get('/support/tickets')
       .then((d) => setTickets(d.tickets || []))
       .catch(() => setTickets([]));
+    api.get('/account/telegram/link')
+      .then((d) => setTg({ linked: Boolean(d.linked), telegramId: d.telegramId || null }))
+      .catch(() => {});
   }, []);
+
+  const linkTelegram = async (e) => {
+    e.preventDefault();
+    setState({ tgBusy: true, tgErr: '', tgOk: '' });
+    try {
+      const d = await api.post('/account/telegram/link', { code: tgCode });
+      setTg({ linked: true, telegramId: d.telegramId });
+      setTgCode('');
+      setState({ tgOk: 'Telegram account linked successfully.' });
+    } catch (err) { setState({ tgBusy: false, tgErr: err.message }); }
+  };
+
+  const unlinkTelegram = async () => {
+    setState({ tgBusy: true, tgErr: '' });
+    try {
+      await api.post('/account/telegram/unlink');
+      setTg({ linked: false, telegramId: null });
+      setState({ tgOk: 'Telegram account unlinked.' });
+    } catch (err) { setState({ tgBusy: false, tgErr: err.message }); }
+  };
 
   const setupMfa = async () => {
     setState({ mfaBusy: true });
@@ -122,6 +147,37 @@ export default function Account() {
 
           {state.mfaOk && <div className="form-success mt-2">{state.mfaOk}</div>}
         </div>
+
+        <div className="card">
+          <h3>Telegram notifications</h3>
+          <p className="hint">
+            Link your Telegram account to receive deposit, investment and withdrawal updates, and
+            to view your portfolio in the bot.
+          </p>
+          {tg.linked ? (
+            <>
+              <p>
+                Status: <span className="badge badge-green">linked</span>
+              </p>
+              <p className="hint">Telegram account ID <code>{tg.telegramId}</code> is connected.</p>
+              <button className="btn btn-danger" onClick={unlinkTelegram} disabled={state.tgBusy}>
+                {state.tgBusy ? 'Unlinking…' : 'Unlink Telegram'}
+              </button>
+            </>
+          ) : (
+            <form onSubmit={linkTelegram}>
+              <p>Open the bot, send <code>/link</code> to get a 6-digit code, then enter it here.</p>
+              <label htmlFor="tgcode">Link code</label>
+              <input id="tgcode" inputMode="numeric" maxLength={6} value={tgCode}
+                onChange={(e) => setTgCode(e.target.value.replace(/\D/g, ''))} required />
+              {state.tgErr && <div className="form-error mt-1">{state.tgErr}</div>}
+              {state.tgOk && <div className="form-success mt-2">{state.tgOk}</div>}
+              <button className="btn btn-navy mt-2" disabled={state.tgBusy} type="submit">
+                {state.tgBusy ? 'Linking…' : 'Link account'}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
 
       <div className="card mt-2">
@@ -176,3 +232,4 @@ export default function Account() {
     </>
   );
 }
+

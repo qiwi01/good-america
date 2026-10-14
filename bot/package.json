@@ -1,0 +1,17 @@
+{
+  "name": "good-america-telegram-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Opt-in Telegram investor bot for Good America Law Firm — plans, calculator, portfolio and event notifications. Shares the server's Postgres and rate logic.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "node-telegram-bot-api": "^0.66.0",
+    "pg": "^8.13.1"
+  }
+}

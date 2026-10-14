@@ -129,5 +129,59 @@ router.get('/balance', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-export { cashBalance };
+// ── Telegram account linking ────────────────────────────────────────────────
+// The bot issues a one-time code (/link). The user types that code here on the
+// website, which binds their platform account to their Telegram id. One
+// Telegram account ↔ one platform user.
+router.get('/telegram/link', async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      'SELECT telegram_id, link_code, linked_at FROM telegram_links WHERE user_id = $1 LIMIT 1',
+      [req.user.id]
+    );
+    if (!rows.length) return res.json({ linked: false, pendingCode: null, telegramId: null });
+    const r = rows[0];
+    res.json({
+      linked: Boolean(r.linked_at),
+      pendingCode: r.linked_at ? null : r.link_code,
+      telegramId: r.linked_at ? String(r.telegram_id) : null
+    });
+  } catch (err) { next(err); }
+});
+
+// Bind a code (issued by the bot) to the current user.
+router.post('/telegram/link', async (req, res, next) => {
+  try {
+    const code = String(req.body?.code || '').trim().toUpperCase();
+    if (code.length < 4) return res.status(400).json({ error: 'Enter the code shown in the Telegram bot' });
+    await withTransaction(async (client) => {
+      const q = client.query.bind(client);
+      // A user can only be linked once; drop any prior link for this user.
+      await q('DELETE FROM telegram_links WHERE user_id = $1', [req.user.id]);
+      // Claim the outstanding code. Reject codes already used (linked_at set)
+      // or codes that don't exist.
+      const claimed = await q(
+        `UPDATE telegram_links SET user_id = $1, linked_at = now(), link_code = NULL
+          WHERE link_code = $2 AND user_id IS NULL RETURNING telegram_id`,
+        [req.user.id, code]
+      );
+      if (!claimed.rows.length) {
+        throw Object.assign(new Error('That code is invalid or has already been used'), { status: 400 });
+      }
+    });
+    await audit(req, 'telegram.linked', 'user', req.user.id, {});
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+router.post('/telegram/unlink', async (req, res, next) => {
+  try {
+    await query('DELETE FROM telegram_links WHERE user_id = $1', [req.user.id]);
+    await audit(req, 'telegram.unlinked', 'user', req.user.id, {});
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 export default router;
+export { cashBalance };
+
