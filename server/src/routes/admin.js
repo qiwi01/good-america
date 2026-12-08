@@ -158,7 +158,7 @@ router.post('/deposits/:id/reject', async (req, res, next) => {
     );
     await query(
       `INSERT INTO notifications (user_id, title, body) VALUES ($1,'Deposit not confirmed',$2)`,
-      [deposit.rows[0].user_id, `Your deposit request was not confirmed: ${reason}`]
+      [deposit.rows[0].user_id, `Your deposit was not confirmed: ${reason}`]
     );
     await audit(req, 'deposit.rejected', 'deposit', deposit.rows[0].id, { reason });
     res.json({ ok: true });

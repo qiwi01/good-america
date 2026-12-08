@@ -149,7 +149,7 @@ router.post('/deposits', async (req, res, next) => {
     });
     await query(
       `INSERT INTO notifications (user_id, title, body)
-       VALUES ($1, 'Deposit request received', $2)`,
+       VALUES ($1, 'Deposit submitted', $2)`,
       [req.user.id, `Your ${cfg.label} deposit of $${amount}${p ? ` for the ${p.title} plan` : ''} is pending review.`]
     );
     // Alert the admin on Telegram that a deposit is awaiting review.

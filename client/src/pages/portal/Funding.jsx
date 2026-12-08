@@ -75,7 +75,7 @@ export default function Funding() {
 
       <div className="grid grid-2">
         <div className="card">
-          <h3>Request a deposit</h3>
+          <h3>Make a deposit</h3>
           <p className="text-muted">
             Enter the amount you are sending, then choose a payment method. The payment details
             and any proof image are sent to an administrator for confirmation.
@@ -124,7 +124,7 @@ export default function Funding() {
 
         <div className="card">
           <h3>Deposit history</h3>
-          {deposits.length === 0 ? <div className="empty">No deposit requests yet.</div> : (
+          {deposits.length === 0 ? <div className="empty">No deposits yet.</div> : (
             <div className="table-wrap" style={{ border: 'none' }}>
               <table>
                 <thead><tr><th>Date</th><th>Method</th><th className="num">Amount</th><th>Status</th></tr></thead>
