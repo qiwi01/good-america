@@ -4,7 +4,7 @@ import { api, money, fmtDate } from '../../services/api.js';
 const TYPE_LABELS = {
   deposit: 'Deposit', withdrawal: 'Withdrawal', investment_commitment: 'Investment committed',
   investment_maturity: 'Investment closed', distribution: 'Distribution', fee: 'Fee',
-  realized_gain_loss: 'Realized gain/loss', adjustment: 'Adjustment'
+  realized_gain_loss: 'Realized gain/loss', adjustment: 'Adjustment', loan: 'Loan'
 };
 
 export default function Transactions() {

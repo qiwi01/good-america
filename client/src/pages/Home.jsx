@@ -42,6 +42,7 @@ export default function Home() {
           </p>
           <div className="hero-actions">
             <Link to="/investments" className="btn btn-gold">Explore Investment Opportunities</Link>
+            <Link to="/portal/loans" className="btn btn-gold">Get a loan</Link>
             <Link to="/legal-services" className="btn btn-outline-light">View Legal Services</Link>
           </div>
         </div>
@@ -177,6 +178,21 @@ export default function Home() {
               <Link to="/faqs" className="btn btn-outline btn-sm">Read FAQs</Link>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 7.5 Loan offer */}
+      <section className="section bg-white">
+        <div className="container flex-between">
+          <div>
+            <span className="eyebrow">Client Financing</span>
+            <h2 className="mt-0">Need a loan?</h2>
+            <p className="text-muted mb-0">
+              Qualified clients can get a pre-approved loan from $500 to $10,000. Verify your ID, add your
+              bank details, and the funds are credited to your wallet once the minimum balance is met.
+            </p>
+          </div>
+          <Link to="/portal/loans" className="btn btn-gold">Get a loan</Link>
         </div>
       </section>
 

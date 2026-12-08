@@ -40,7 +40,7 @@ function PerformanceChart({ transactions }) {
 const TYPE_LABELS = {
   deposit: 'Deposit', withdrawal: 'Withdrawal', investment_commitment: 'Investment',
   investment_maturity: 'Investment closed', distribution: 'Distribution', fee: 'Fee',
-  realized_gain_loss: 'Realized P/L', adjustment: 'Adjustment'
+  realized_gain_loss: 'Realized P/L', adjustment: 'Adjustment', loan: 'Loan'
 };
 
 export default function Dashboard() {
@@ -73,6 +73,7 @@ export default function Dashboard() {
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <Link to="/portal/funding" className="btn btn-gold btn-sm">Fund account</Link>
+          <Link to="/portal/loans" className="btn btn-navy btn-sm">Get a loan</Link>
           <Link to="/portal/portfolio" className="btn btn-outline btn-sm">Portfolio</Link>
         </div>
       </div>

@@ -7,6 +7,7 @@ const links = [
   { to: '/legal-services', label: 'Legal Services' },
   { to: '/attorneys', label: 'Attorneys' },
   { to: '/investments', label: 'Investments' },
+  { to: '/portal/loans', label: 'Get a loan' },
   { to: '/insights', label: 'Insights' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' }

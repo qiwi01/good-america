@@ -8,6 +8,7 @@ import { query } from './db/pool.js';
 import authRoutes from './routes/auth.js';
 import accountRoutes from './routes/account.js';
 import fundingRoutes from './routes/funding.js';
+import loanRoutes from './routes/loans.js';
 import investmentRoutes from './routes/investments.js';
 import adminRoutes from './routes/admin.js';
 import supportRoutes from './routes/support.js';
@@ -57,6 +58,7 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/account', accountRoutes);
 app.use('/api/funding', fundingRoutes);
+app.use('/api/loans', loanRoutes);
 app.use('/api/investments', investmentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/support', supportRoutes);

@@ -5,6 +5,7 @@ import { audit } from '../middleware/audit.js';
 import { normalizeMoney, cmpMoney, addMoney } from '../lib/money.js';
 import { notifyUser } from '../lib/telegram.js';
 import { runAccrualTick } from '../jobs/interestJob.js';
+import { processDueLoans } from './loans.js';
 
 const router = Router();
 router.use(requireAuth, requireRole('admin', 'compliance'));
@@ -91,6 +92,9 @@ router.post('/deposits/:id/confirm', async (req, res, next) => {
       `Your $${normalizeMoney(d.amount)} ${d.method} deposit was confirmed` +
       (investmentId ? ' and recorded as an investment. It starts earning once activated.' : ' and credited to your cash balance.')
     );
+    // If a loan is waiting on a minimum wallet balance, this deposit may now
+    // satisfy it — credit any due loan in response.
+    await processDueLoans(d.user_id);
     await audit(req, 'deposit.confirmed', 'deposit', d.id,
       { amount: normalizeMoney(d.amount), method: d.method, investmentId });
     res.json({ ok: true, investmentId });
@@ -435,6 +439,114 @@ router.get('/ledger', async (req, res, next) => {
        ORDER BY l.id DESC LIMIT 500`
     );
     res.json({ entries: rows.map((r) => ({ ...r, amount: normalizeMoney(r.amount) })) });
+  } catch (err) { next(err); }
+});
+
+// --- Loans (customer loan applications) ---
+// Admin reviews ID photos submitted with a loan application. Verify flips the
+// application to 'verified' so the user can add bank details; reject sends the
+// user a reason and lets them re-submit their ID.
+
+const mapLoan = (r) => ({
+  id: r.id,
+  user_id: r.user_id,
+  email: r.email,
+  first_name: r.first_name,
+  last_name: r.last_name,
+  tier: r.tier,
+  amount: normalizeMoney(r.amount),
+  status: r.status,
+  bank_name: r.bank_name,
+  account_holder: r.account_holder,
+  routing_number: r.routing_number,
+  account_number: r.account_number,
+  account_type: r.account_type,
+  min_deposit: r.min_deposit ? normalizeMoney(r.min_deposit) : null,
+  reject_reason: r.reject_reason,
+  reviewed_at: r.reviewed_at,
+  created_at: r.created_at,
+  attachment_count: Number(r.attachment_count)
+});
+
+router.get('/loans', async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT l.*, u.email, u.first_name, u.last_name,
+              (SELECT COUNT(*) FROM loan_attachments a WHERE a.loan_id = l.id) AS attachment_count
+         FROM loan_applications l
+         JOIN users u ON u.id = l.user_id
+        ORDER BY
+          CASE l.status WHEN 'id_submitted' THEN 0 ELSE 1 END,
+          l.created_at DESC`
+    );
+    res.json({ loans: rows.map(mapLoan) });
+  } catch (err) { next(err); }
+});
+
+router.get('/loans/:id/attachments', async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT id, mime, data, created_at
+         FROM loan_attachments
+        WHERE loan_id = $1
+        ORDER BY id`,
+      [req.params.id]
+    );
+    res.json({ attachments: rows });
+  } catch (err) { next(err); }
+});
+
+router.post('/loans/:id/verify', async (req, res, next) => {
+  try {
+    const loan = await query('SELECT * FROM loan_applications WHERE id = $1', [req.params.id]);
+    if (!loan.rows.length) return res.status(404).json({ error: 'Loan application not found' });
+    const l = loan.rows[0];
+    if (l.status !== 'id_submitted') {
+      return res.status(400).json({ error: 'No ID is awaiting verification on this application' });
+    }
+    await query(
+      `UPDATE loan_applications
+          SET status = 'verified', reviewed_by = $2, reviewed_at = now(), updated_at = now()
+        WHERE id = $1`,
+      [l.id, req.user.id]
+    );
+    await query(
+      `INSERT INTO notifications (user_id, title, body) VALUES ($1, $2, $3)`,
+      [l.user_id, 'Identity verified',
+       'Your ID has been verified. You can now add your bank details to continue your loan application.']
+    );
+    await notifyUser(l.user_id,
+      '<b>Identity verified</b>\n' +
+      'Your ID has been verified. Log in to continue your loan application.'
+    );
+    await audit(req, 'loan.verified', 'loan', l.id, {});
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+router.post('/loans/:id/reject', async (req, res, next) => {
+  try {
+    const loan = await query('SELECT * FROM loan_applications WHERE id = $1', [req.params.id]);
+    if (!loan.rows.length) return res.status(404).json({ error: 'Loan application not found' });
+    const l = loan.rows[0];
+    if (l.status !== 'id_submitted') {
+      return res.status(400).json({ error: 'No ID is awaiting verification on this application' });
+    }
+    const reason = String(req.body?.reason || 'Your ID could not be verified').slice(0, 500);
+    await query(
+      `UPDATE loan_applications
+          SET status = 'rejected', reject_reason = $2, reviewed_by = $3,
+              reviewed_at = now(), updated_at = now()
+        WHERE id = $1`,
+      [l.id, reason, req.user.id]
+    );
+    await query(
+      `INSERT INTO notifications (user_id, title, body) VALUES ($1, $2, $3)`,
+      [l.user_id, 'Loan ID not verified', `Your ID could not be verified: ${reason}`]
+    );
+    await notifyUser(l.user_id, `<b>Loan ID not verified</b>\n${reason}`);
+    await audit(req, 'loan.rejected', 'loan', l.id, { reason });
+    res.json({ ok: true });
   } catch (err) { next(err); }
 });
 

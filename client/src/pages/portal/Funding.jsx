@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { api, money, fmtDate } from '../../services/api.js';
 import PaymentPanel from '../../components/PaymentPanel.jsx';
 
 const STATUS_BADGE = { pending: 'badge-amber', confirmed: 'badge-green', approved: 'badge-green', rejected: 'badge-red', paid: 'badge-green' };
 
 export default function Funding() {
+  const location = useLocation();
+  const loanNotice = location.state?.loanDepositNotice;
   const [methods, setMethods] = useState([]);
   const [note, setNote] = useState('');
   const [deposits, setDeposits] = useState([]);
@@ -58,6 +61,12 @@ export default function Funding() {
           <p className="text-muted mb-0">Available cash: <strong>{money(bal)}</strong></p>
         </div>
       </div>
+
+      {loanNotice && (
+        <div className="disclosure" style={{ marginBottom: 24 }}>
+          <strong>Loan application.</strong> {loanNotice}
+        </div>
+      )}
 
       <div className="disclosure" style={{ marginBottom: 24 }}>
         <strong>Payment safety.</strong> {note} Never send funds to personal accounts or wallets —

@@ -30,6 +30,7 @@ export default function AdminLayout() {
           <div className="side-title">Operations</div>
           <NavLink to="/admin" end>Overview</NavLink>
           <NavLink to="/admin/queues">Deposit & withdrawal queues</NavLink>
+          <NavLink to="/admin/loans">Loans</NavLink>
           <NavLink to="/admin/investments">Investments & valuations</NavLink>
           <NavLink to="/admin/offerings">Offerings</NavLink>
           <NavLink to="/admin/users">Users</NavLink>

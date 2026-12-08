@@ -33,6 +33,7 @@ export default function PortalLayout() {
           <NavLink to="/portal" end>Account summary</NavLink>
           <NavLink to="/portal/portfolio">Portfolio</NavLink>
           <NavLink to="/portal/funding">Fund & withdraw</NavLink>
+          <NavLink to="/portal/loans">Get a loan</NavLink>
           <NavLink to="/portal/transactions">Transactions</NavLink>
           <NavLink to="/portal/support">Support</NavLink>
           <NavLink to="/portal/account">Profile & security</NavLink>

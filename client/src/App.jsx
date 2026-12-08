@@ -25,6 +25,7 @@ import ResetPassword from './pages/auth/ResetPassword.jsx';
 
 import Dashboard from './pages/portal/Dashboard.jsx';
 import Funding from './pages/portal/Funding.jsx';
+import Loans from './pages/portal/Loans.jsx';
 import Portfolio from './pages/portal/Portfolio.jsx';
 import Transactions from './pages/portal/Transactions.jsx';
 import Support from './pages/portal/Support.jsx';
@@ -32,6 +33,7 @@ import Account from './pages/portal/Account.jsx';
 
 import AdminDashboard from './pages/admin/AdminDashboard.jsx';
 import AdminQueues from './pages/admin/AdminQueues.jsx';
+import AdminLoans from './pages/admin/AdminLoans.jsx';
 import AdminOfferings from './pages/admin/AdminOfferings.jsx';
 import AdminInvestments from './pages/admin/AdminInvestments.jsx';
 import AdminUsers from './pages/admin/AdminUsers.jsx';
@@ -85,6 +87,7 @@ export default function App() {
       <Route path="/portal" element={<Protected><PortalLayout /></Protected>}>
         <Route index element={<Dashboard />} />
         <Route path="funding" element={<Funding />} />
+        <Route path="loans" element={<Loans />} />
         <Route path="portfolio" element={<Portfolio />} />
         <Route path="transactions" element={<Transactions />} />
         <Route path="support" element={<Support />} />
@@ -94,6 +97,7 @@ export default function App() {
       <Route path="/admin" element={<Protected roles={['admin', 'compliance']}><AdminLayout /></Protected>}>
         <Route index element={<AdminDashboard />} />
         <Route path="queues" element={<AdminQueues />} />
+        <Route path="loans" element={<AdminLoans />} />
         <Route path="offerings" element={<AdminOfferings />} />
         <Route path="investments" element={<AdminInvestments />} />
         <Route path="users" element={<AdminUsers />} />
