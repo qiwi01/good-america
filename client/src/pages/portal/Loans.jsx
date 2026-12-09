@@ -125,7 +125,7 @@ export default function Loans() {
             return (
               <div key={o.tier} className="card">
                 <span className="card-num">Loan offer</span>
-                <h3>{o.label}</h3>
+                <h3>{money(o.min)} – {money(o.max)}</h3>
                 <p className="text-muted">
                   Minimum wallet balance required before processing: <strong>{money(o.minDeposit)}</strong>.
                   Your pre-approved figure within this range is fixed for your account.
@@ -156,7 +156,7 @@ export default function Loans() {
       <div className="page-title">
         <div>
           <h1>Get a loan</h1>
-          <p className="text-muted mb-0">{app.offerLabel} loan application</p>
+          <p className="text-muted mb-0">Loan offer: {money(app.offerMin)} – {money(app.offerMax)}</p>
         </div>
       </div>
 
@@ -165,7 +165,7 @@ export default function Loans() {
 
       <div className="card">
         <div className="flex-between">
-          <h3 style={{ margin: 0 }}>{app.offerLabel} loan</h3>
+          <h3 style={{ margin: 0 }}>Loan offer</h3>
           <button className="btn btn-ghost btn-sm" onClick={() => { setSelected(null); setIdImage(null); setErr(''); setOk(''); }}>
             ← All offers
           </button>

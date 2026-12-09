@@ -23,6 +23,8 @@ function shapeLoan(r) {
     id: r.id,
     tier: r.tier,
     offerLabel: LOAN_OFFERS[r.tier]?.label || r.tier,
+    offerMin: LOAN_OFFERS[r.tier]?.min,
+    offerMax: LOAN_OFFERS[r.tier]?.max,
     amount: normalizeMoney(r.amount),
     status: r.status,
     bankName: r.bank_name,

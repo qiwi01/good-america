@@ -11,7 +11,7 @@ export const CURRENCIES = [
   { code: 'EUR', country: 'European Union', flag: '🇪🇺', rate: 0.92, symbol: '€', locale: 'de-DE' },
   { code: 'CAD', country: 'Canada', flag: '🇨🇦', rate: 1.36, symbol: 'CA$', locale: 'en-CA' },
   { code: 'AUD', country: 'Australia', flag: '🇦🇺', rate: 1.52, symbol: 'A$', locale: 'en-AU' },
-  { code: 'NGN', country: 'Nigeria', flag: '🇳🇬', rate: 1500, symbol: '₦', locale: 'en-NG' },
+  { code: 'KES', country: 'Kenya', flag: '🇰🇪', rate: 129, symbol: 'KSh', locale: 'en-KE' },
   { code: 'GHS', country: 'Ghana', flag: '🇬🇭', rate: 15.5, symbol: '₵', locale: 'en-GH' },
   { code: 'ZAR', country: 'South Africa', flag: '🇿🇦', rate: 18.5, symbol: 'R', locale: 'en-ZA' },
   { code: 'AED', country: 'United Arab Emirates', flag: '🇦🇪', rate: 3.67, symbol: 'AED', locale: 'en-AE' },
