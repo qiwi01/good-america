@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { api, money, fmtDate } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import PaymentPanel from './PaymentPanel.jsx';
+import { useCurrency } from '../context/CurrencyContext.jsx';
+import { inputAmount, selectedToUsd } from '../lib/currency.js';
 
 /**
  * The user's investments, shown above the plans.
@@ -81,6 +83,7 @@ export default function ActiveInvestments() {
 }
 
 function PositionCard({ position: p, onDone }) {
+  const { currencyMeta } = useCurrency();
   const [payOpen, setPayOpen] = useState(false);
   const [topUpAmount, setTopUpAmount] = useState('');
 
@@ -150,14 +153,12 @@ function PositionCard({ position: p, onDone }) {
             <label className="field">
               <span className="field-label">Amount to add</span>
               <div className="amount-input">
-                <span className="amount-prefix">$</span>
+                <span className="amount-prefix">{currencyMeta.symbol}</span>
                 <input
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  placeholder="e.g. 500"
-                  value={topUpAmount}
-                  onChange={(e) => setTopUpAmount(e.target.value)}
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={inputAmount(topUpAmount)}
+                  onChange={(e) => setTopUpAmount(selectedToUsd(e.target.value))}
                 />
               </div>
             </label>

@@ -3,6 +3,8 @@ import { money } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useNavigate } from 'react-router-dom';
 import PaymentPanel from './PaymentPanel.jsx';
+import { useCurrency } from '../context/CurrencyContext.jsx';
+import { inputAmount, selectedToUsd } from '../lib/currency.js';
 
 export const METHODS = [
   { id: 'venmo', label: 'Venmo', placeholder: 'Venmo transaction ID' },
@@ -31,6 +33,7 @@ export function projectOutcome(amountStr, ratePct, months) {
 export default function ProjectionCalculator({ plans, selectedPlan, onSelectPlan }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { currencyMeta } = useCurrency();
 
   const [internalSlug, setInternalSlug] = useState(plans[0]?.slug || '');
   // When the parent controls selection (the Investments page cards), honour it;
@@ -141,15 +144,13 @@ export default function ProjectionCalculator({ plans, selectedPlan, onSelectPlan
         <label className="field">
           <span className="field-label">Amount to invest</span>
           <div className="amount-input">
-            <span className="amount-prefix">$</span>
+            <span className="amount-prefix">{currencyMeta.symbol}</span>
             <input
-              type="number"
-              min={min}
-              max={max || undefined}
-              step="0.01"
-              value={amount}
+              inputMode="decimal"
+              placeholder="0"
+              value={inputAmount(amount)}
               onChange={(e) => {
-                setAmount(e.target.value);
+                setAmount(selectedToUsd(e.target.value));
                 setAmountError('');
               }}
             />

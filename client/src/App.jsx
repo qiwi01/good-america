@@ -63,11 +63,11 @@ function ScrollToTop() {
 }
 
 export default function App() {
-  const { currency } = useCurrency();
+  const { currency, rateVersion } = useCurrency();
   return (
     <>
       <ScrollToTop />
-      <Routes key={currency}>
+      <Routes key={`${currency}:${rateVersion}`}>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />

@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api, money, fmtDate } from '../../services/api.js';
 import PaymentPanel from '../../components/PaymentPanel.jsx';
+import { useCurrency } from '../../context/CurrencyContext.jsx';
+import { selectedToUsd } from '../../lib/currency.js';
 
 const STATUS_BADGE = { pending: 'badge-amber', confirmed: 'badge-green', approved: 'badge-green', rejected: 'badge-red', paid: 'badge-green' };
 
 export default function Funding() {
   const location = useLocation();
   const loanNotice = location.state?.loanDepositNotice;
+  const { currencyMeta } = useCurrency();
   const [methods, setMethods] = useState([]);
   const [note, setNote] = useState('');
   const [deposits, setDeposits] = useState([]);
@@ -42,7 +45,7 @@ export default function Funding() {
     setMsg({});
     try {
       const data = await api.post('/funding/withdrawals', {
-        amount: wd.amount,
+        amount: selectedToUsd(wd.amount),
         destination: `${methodLabel(wd.method)} — ${wd.value}`
       });
       setMsg({ wdOk: 'Withdrawal request sent.' });
@@ -82,7 +85,7 @@ export default function Funding() {
           </p>
           <div className="form" style={{ maxWidth: 'none' }}>
             <div>
-              <label htmlFor="damt">Amount (USD)</label>
+              <label htmlFor="damt">Amount ({currencyMeta.code})</label>
               <input id="damt" inputMode="decimal" placeholder="500.00" value={dep.amount}
                 onChange={(e) => setDep({ ...dep, amount: e.target.value })} />
             </div>
@@ -105,7 +108,7 @@ export default function Funding() {
                 </select>
               </div>
               <div>
-                <label htmlFor="wamt">Amount (USD)</label>
+                <label htmlFor="wamt">Amount ({currencyMeta.code})</label>
                 <input id="wamt" inputMode="decimal" placeholder="250.00" value={wd.amount}
                   onChange={(e) => setWd({ ...wd, amount: e.target.value })} required />
               </div>
@@ -175,7 +178,7 @@ export default function Funding() {
           <div className="pay-modal-backdrop" onClick={() => setPayOpen(false)} />
           <div className="pay-modal-body">
             <PaymentPanel
-              amount={dep.amount}
+              amount={selectedToUsd(dep.amount)}
               onClose={() => setPayOpen(false)}
               onSubmitted={() => {
                 setMsg({ depOk: 'Your deposit has been submitted and is waiting for confirmation.' });
