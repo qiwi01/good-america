@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useAuth } from './context/AuthContext.jsx';
+import { useCurrency } from './context/CurrencyContext.jsx';
 import PublicLayout from './layouts/PublicLayout.jsx';
 import PortalLayout from './layouts/PortalLayout.jsx';
 import AdminLayout from './layouts/AdminLayout.jsx';
@@ -62,10 +63,11 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  const { currency } = useCurrency();
   return (
     <>
       <ScrollToTop />
-      <Routes>
+      <Routes key={currency}>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />

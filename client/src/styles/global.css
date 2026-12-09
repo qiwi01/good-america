@@ -1381,3 +1381,19 @@ button, a, .btn, .pay-method, .crypto-net, .gift-type, .plan-card, .plan-tab {
 @media (max-width: 860px) and (min-width: 561px) {
   .stat .stat-value { font-size: 1.5rem; overflow-wrap: anywhere; }
 }
+
+/* Country / currency selector in the site header */
+.currency-select {
+  width: auto;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  font-family: var(--sans);
+  font-weight: 600;
+  cursor: pointer;
+}
+.currency-select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.currency-select option { color: var(--ink); background: #fff; }

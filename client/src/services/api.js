@@ -4,6 +4,8 @@
 // VITE_API_URL is only needed if the API is ever hosted on another origin.
 // NOTE: Vite inlines import.meta.env.* at build time — never use process.env here,
 // it does not exist in the browser.
+import { formatMoney } from '../lib/currency.js';
+
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
 /**
@@ -65,8 +67,7 @@ function withPrefix(path) {
   return `${API_BASE}/api${p.startsWith('/') ? '' : '/'}${p}`;
 }
 
-export const money = (v) =>
-  Number(v || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+export const money = (v) => formatMoney(v);
 
 export const fmtDate = (d) =>
   d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—';

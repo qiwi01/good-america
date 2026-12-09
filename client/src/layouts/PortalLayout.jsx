@@ -1,5 +1,6 @@
 import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import CurrencySelect from '../components/CurrencySelect.jsx';
 
 export default function PortalLayout() {
   const { user, logout } = useAuth();
@@ -19,6 +20,7 @@ export default function PortalLayout() {
             <span className="brand-sub">Secure Client Portal</span>
           </Link>
           <nav className="nav">
+            <CurrencySelect />
             <span style={{ color: '#fff', fontSize: '0.88rem' }}>
               {user?.first_name} {user?.last_name}
             </span>
