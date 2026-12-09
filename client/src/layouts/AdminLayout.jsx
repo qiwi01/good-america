@@ -19,7 +19,7 @@ export default function AdminLayout() {
             <span className="brand-sub">Administration & Compliance</span>
           </Link>
           <nav className="nav">
-            <span style={{ color: '#9FB0C3', fontSize: '0.88rem' }}>{user?.email}</span>
+            <span style={{ color: '#fff', fontSize: '0.88rem' }}>{user?.email}</span>
             <Link to="/" className="btn btn-outline-light btn-sm">View site</Link>
             <button className="btn btn-gold btn-sm" onClick={handleLogout}>Log out</button>
           </nav>

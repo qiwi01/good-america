@@ -18,7 +18,7 @@ export default function Login() {
     try {
       const user = await login(form);
       const next = params.get('next');
-      if (next) navigate(next);
+      if (next && next.startsWith('/')) navigate(next);
       else if (user.role === 'admin' || user.role === 'compliance') navigate('/admin');
       else navigate('/portal');
     } catch (err) {

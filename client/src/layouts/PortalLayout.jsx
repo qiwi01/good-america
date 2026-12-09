@@ -19,7 +19,7 @@ export default function PortalLayout() {
             <span className="brand-sub">Secure Client Portal</span>
           </Link>
           <nav className="nav">
-            <span style={{ color: '#9FB0C3', fontSize: '0.88rem' }}>
+            <span style={{ color: '#fff', fontSize: '0.88rem' }}>
               {user?.first_name} {user?.last_name}
             </span>
             <Link to="/" className="btn btn-outline-light btn-sm">View site</Link>
