@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api, money } from '../services/api.js';
+import { SkeletonCards } from '../components/Skeleton.jsx';
 import ProjectionCalculator from '../components/ProjectionCalculator.jsx';
 import ActiveInvestments from '../components/ActiveInvestments.jsx';
 
@@ -92,7 +93,7 @@ export default function Investments() {
 
       <section className="section bg-white">
         <div className="container">
-          {loading && <div className="empty">Loading plans…</div>}
+          {loading && <SkeletonCards count={3} />}
 
           {!loading && plans.length === 0 && (
             <div className="empty">

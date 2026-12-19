@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money, fmtDate } from '../../services/api.js';
+import { SkeletonStats, SkeletonTable } from '../../components/Skeleton.jsx';
 
 export default function Portfolio() {
   const [positions, setPositions] = useState([]);
   const [err, setErr] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     api.get('/investments/positions/all')
-      .then((d) => setPositions(d.positions))
-      .catch((e) => setErr(e.message));
+      .then((d) => setPositions(d.positions || []))
+      .catch((e) => setErr(e.message))
+      .finally(() => setLoading(false));
   }, []);
 
   const active = positions.filter((p) => p.status === 'active');
@@ -29,7 +32,16 @@ export default function Portfolio() {
         <Link to="/investments" className="btn btn-gold btn-sm">Browse offerings</Link>
       </div>
 
-      <div className="stat-strip">
+      {loading && !err && (
+        <div role="status" aria-live="polite">
+          <SkeletonStats count={4} />
+          <div style={{ height: 22 }} />
+          <SkeletonTable rows={4} cols={6} />
+        </div>
+      )}
+
+      {!loading && (
+        <div className="stat-strip">
         <div className="stat">
           <div className="stat-label">Total principal</div>
           <div className="stat-value">{money(totals.principal.toFixed(2))}</div>
@@ -48,7 +60,8 @@ export default function Portfolio() {
           <div className="stat-label">Positions</div>
           <div className="stat-value">{positions.length}</div>
         </div>
-      </div>
+        </div>
+      )}
 
       {err && <div className="form-error mt-3">{err}</div>}
 

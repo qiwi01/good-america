@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, money, localizeUsd } from '../../services/api.js';
+import { SkeletonCards } from '../../components/Skeleton.jsx';
 
 const STATUS_BADGE = { preapproved: 'badge-amber', id_submitted: 'badge-amber', verified: 'badge-green', pending_funds: 'badge-amber', funded: 'badge-green', rejected: 'badge-red' };
 const STATUS_TEXT = { preapproved: 'Pre-approved', id_submitted: 'Verification pending', verified: 'Identity verified', pending_funds: 'Awaiting deposit', funded: 'Credited', rejected: 'Not verified' };
@@ -123,7 +124,7 @@ export default function Loans() {
         {err && <div className="form-error" style={{ marginBottom: 18 }}>{err}</div>}
 
         {loading && !err && (
-          <div className="page-loading">Loading loan offers…</div>
+          <SkeletonCards count={2} />
         )}
 
         {!loading && !err && offers.length === 0 && (

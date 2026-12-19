@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, moneyBoth, fmtDate } from '../../services/api.js';
+import { SkeletonTable } from '../../components/Skeleton.jsx';
 
 export default function AdminInvestments() {
   const [rows, setRows] = useState([]);
@@ -46,7 +47,7 @@ export default function AdminInvestments() {
       </div>
 
       {state.err && <div className="form-error" style={{ marginBottom: 18 }}>{state.err}</div>}
-      {loading && !state.err && <div className="page-loading">Loading positions…</div>}
+      {loading && !state.err && <SkeletonTable rows={6} cols={6} />}
       {state.ok && <div className="form-success" style={{ marginBottom: 18 }}>{state.ok}</div>}
 
       <div className="table-wrap">

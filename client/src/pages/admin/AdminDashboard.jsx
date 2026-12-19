@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, moneyBoth } from '../../services/api.js';
+import { SkeletonStats, SkeletonTable } from '../../components/Skeleton.jsx';
 
 export default function AdminDashboard() {
   const [queues, setQueues] = useState({ deposits: [], withdrawals: [] });
@@ -27,7 +28,13 @@ export default function AdminDashboard() {
       </div>
 
       {err && <div className="form-error" style={{ marginBottom: 20 }}>{err}</div>}
-      {loading && !err && <div className="page-loading">Loading operations overview…</div>}
+      {loading && !err && (
+        <div role="status" aria-live="polite">
+          <SkeletonStats count={4} />
+          <div style={{ height: 22 }} />
+          <SkeletonTable rows={5} cols={4} />
+        </div>
+      )}
 
       <div className="stat-strip">
         <div className="stat">

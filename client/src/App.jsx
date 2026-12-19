@@ -15,6 +15,7 @@ import Investments from './pages/Investments.jsx';
 import Insights from './pages/Insights.jsx';
 import Faqs from './pages/Faqs.jsx';
 import Contact from './pages/Contact.jsx';
+import LoansPublic from './pages/LoansPublic.jsx';
 import Privacy from './pages/Privacy.jsx';
 import Terms from './pages/Terms.jsx';
 import Disclosures from './pages/Disclosures.jsx';
@@ -43,11 +44,12 @@ import AdminLedger from './pages/admin/AdminLedger.jsx';
 
 import MiniSearch from './pages/mini/MiniSearch.jsx';
 import MiniUser from './pages/mini/MiniUser.jsx';
+import { PageLoading } from './components/Skeleton.jsx';
 
 function Protected({ children, roles }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <div className="page-loading">Loading…</div>;
+  if (loading) return <PageLoading label="Checking your session…" />;
   if (!user) {
     const next = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?next=${next}`} replace />;
@@ -71,11 +73,13 @@ function ScrollToTop() {
 }
 
 export default function App() {
-  const { currency, rateVersion } = useCurrency();
+  const { currency } = useCurrency();
   return (
     <>
       <ScrollToTop />
-      <Routes key={`${currency}:${rateVersion}`}>
+      {/* Keyed on the chosen currency only: a live-rate refresh must never
+          remount the tree (that made every page fetch its data twice). */}
+      <Routes key={currency}>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
@@ -85,6 +89,7 @@ export default function App() {
         {/* The 3 plans and their calculator live inline on /investments now;
             any legacy /investments/:slug link just returns to the plans page. */}
         <Route path="/investments/:slug" element={<Navigate to="/investments" replace />} />
+        <Route path="/loans" element={<LoansPublic />} />
         <Route path="/insights" element={<Insights />} />
         <Route path="/faqs" element={<Faqs />} />
         <Route path="/contact" element={<Contact />} />

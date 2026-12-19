@@ -76,8 +76,11 @@ export default function AdminUsers() {
           <tbody>
             {loading && users.length === 0 && (
               <tr>
-                <td colSpan={8} className="text-muted" style={{ textAlign: 'center', padding: 26 }}>
-                  Loading users…
+                <td colSpan={8} style={{ padding: '16px 0' }}>
+                  <span className="skeleton sk-line" />
+                  <span className="skeleton sk-line" />
+                  <span className="skeleton sk-line" />
+                  <span className="skeleton sk-line" />
                 </td>
               </tr>
             )}

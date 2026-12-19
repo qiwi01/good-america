@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, moneyBoth, fmtDate } from '../../services/api.js';
+import { SkeletonTable } from '../../components/Skeleton.jsx';
 
 export default function AdminQueues() {
   const [queues, setQueues] = useState({ deposits: [], withdrawals: [] });
@@ -51,7 +52,7 @@ export default function AdminQueues() {
       </div>
 
       {state.err && <div className="form-error" style={{ marginBottom: 18 }}>{state.err}</div>}
-      {loading && !state.err && <div className="page-loading">Loading the queues…</div>}
+      {loading && !state.err && <SkeletonTable rows={5} cols={5} />}
       {state.ok && <div className="form-success" style={{ marginBottom: 18 }}>{state.ok}</div>}
 
       <div className="card">

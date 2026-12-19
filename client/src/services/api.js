@@ -44,6 +44,25 @@ export function clearSessionToken() {
 // screens on "Loading…" forever).
 const TIMEOUT_MS = 20000;
 
+// Identical GETs that are already in flight are shared. React StrictMode mounts
+// components twice in development, and several screens ask for the same data
+// (dashboard + navbar), which used to mean two or three round trips per view.
+const inflightGets = new Map();
+
+function request(url, options = {}) {
+  const { method = 'GET' } = options;
+  if (method !== 'GET') return performRequest(url, options);
+
+  const pending = inflightGets.get(url);
+  if (pending) return pending;
+
+  const promise = performRequest(url, options);
+  inflightGets.set(url, promise);
+  const clear = () => { if (inflightGets.get(url) === promise) inflightGets.delete(url); };
+  promise.then(clear, clear);
+  return promise;
+}
+
 /**
  * Shared fetch wrapper.
  * - `credentials: 'include'` sends the httpOnly session cookie (same-origin in prod,
@@ -54,52 +73,55 @@ const TIMEOUT_MS = 20000;
  *   surfaces with that exact message so the login page can prompt for a 2FA code.
  * - GET / POST / PUT return the parsed JSON body (or `null` for 204).
  */
-async function request(url, { method = 'GET', body } = {}) {
+async function performRequest(url, { method = 'GET', body } = {}) {
   const token = getSessionToken();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
-  let res;
   try {
-    res = await fetch(url, {
-      method,
-      credentials: 'include',
-      signal: controller.signal,
-      headers: {
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    });
-  } catch (err) {
-    if (err && err.name === 'AbortError') {
-      throw new Error('The server took too long to respond — please try again.');
+    let res;
+    try {
+      res = await fetch(url, {
+        method,
+        credentials: 'include',
+        signal: controller.signal,
+        headers: {
+          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined
+      });
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('The server is taking too long to respond. Please try again.');
+      }
+      throw new Error('Network error — please check your connection and try again.');
     }
-    throw new Error('Network error — please check your connection and try again.');
+
+    // 204 No Content has no body to parse.
+    if (res.status === 204) return null;
+
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+
+    if (!res.ok) {
+      // A dead/expired per-tab token is dropped so the cookie (or a fresh login)
+      // takes over instead of the app looping on 401s.
+      if (res.status === 401) clearSessionToken();
+      // Server messages are written in USD; rewrite any "$1,234.56" into the
+      // currency this visitor has selected before it reaches the screen.
+      const message = (data && data.error) || `Request failed (${res.status})`;
+      throw new Error(localizeMoneyText(message, getCurrentCurrency()));
+    }
+    return data;
   } finally {
+    // Covers reading the body too, not just the headers.
     clearTimeout(timer);
   }
-
-  // 204 No Content has no body to parse.
-  if (res.status === 204) return null;
-
-  let data = null;
-  try {
-    data = await res.json();
-  } catch {
-    data = null;
-  }
-
-  if (!res.ok) {
-    // A dead/expired per-tab token is dropped so the cookie (or a fresh login)
-    // takes over instead of the app looping on 401s.
-    if (res.status === 401) clearSessionToken();
-    // Server messages are written in USD; rewrite any "$1,234.56" into the
-    // currency this visitor has selected before it reaches the screen.
-    const message = (data && data.error) || `Request failed (${res.status})`;
-    throw new Error(localizeMoneyText(message, getCurrentCurrency()));
-  }
-  return data;
 }
 
 export const api = {

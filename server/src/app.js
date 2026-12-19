@@ -33,6 +33,19 @@ app.use('/api', rateLimit({
   legacyHeaders: false
 }));
 
+// Log slow endpoints so a sluggish query is visible in the host's logs instead
+// of only showing up as "the app feels slow".
+app.use((req, res, next) => {
+  const start = process.hrtime.bigint();
+  res.on('finish', () => {
+    const ms = Number(process.hrtime.bigint() - start) / 1e6;
+    if (ms > 500 || process.env.LOG_REQUESTS === 'true') {
+      console.log(`[api] ${req.method} ${req.originalUrl} ${res.statusCode} ${ms.toFixed(0)}ms`);
+    }
+  });
+  next();
+});
+
 // Diagnostic health check: also probes the database so deploy-time problems
 // (missing DATABASE_URL, unreachable host, or un-run migrations) are visible
 // at a glance instead of surfacing as opaque 500s on real routes.

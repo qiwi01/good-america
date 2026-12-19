@@ -43,6 +43,21 @@ const USD_IN_TEXT = /\$\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)/g;
 let current = DEFAULT_CODE;
 let rates = Object.fromEntries(CURRENCIES.map((c) => [c.code, c.rate]));
 
+// Warm the table from the last live fetch at module load, so the very first
+// render already uses cached live rates and the UI never has to re-render (let
+// alone remount) just to show correct figures.
+try {
+  const cached = JSON.parse(localStorage.getItem(RATES_CACHE_KEY));
+  if (cached && cached.rates && cached.ts && Date.now() - cached.ts < RATES_TTL) {
+    for (const [code, value] of Object.entries(cached.rates)) {
+      const n = Number(value);
+      if (Number.isFinite(n) && n > 0) rates[String(code).toUpperCase()] = n;
+    }
+  }
+} catch {
+  /* no cache yet — the static table above is used */
+}
+
 export function isSupported(code) {
   const up = String(code || '').toUpperCase();
   return CURRENCIES.some((c) => c.code === up);

@@ -22,7 +22,18 @@ const useSsl = process.env.PG_SSL !== undefined
 
 export const pool = new Pool({
   connectionString,
-  ssl: useSsl ? { rejectUnauthorized: false } : false
+  ssl: useSsl ? { rejectUnauthorized: false } : false,
+  // Hosted Postgres (Neon/Supabase/RDS) can be slow to accept a new connection
+  // after idling; without these a single slow connect hangs the whole request
+  // until the browser gives up. Fail fast, then let the client retry.
+  max: Number(process.env.PG_POOL_MAX || 5),
+  idleTimeoutMillis: 30 * 1000,
+  connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT_MS || 10000),
+  keepAlive: true,
+  // A pathological query must never hold a request open forever.
+  statement_timeout: Number(process.env.PG_STATEMENT_TIMEOUT_MS || 20000),
+  query_timeout: Number(process.env.PG_QUERY_TIMEOUT_MS || 22000),
+  application_name: 'good-america-api'
 });
 
 export const query = (text, params) => pool.query(text, params);

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money, fmtDate } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { SkeletonStats, SkeletonTable } from '../../components/Skeleton.jsx';
 
 // Performance chart from actual ledger history: running cash+invested value
 // over time. Built from recorded entries only — no synthetic data.
@@ -79,7 +80,13 @@ export default function Dashboard() {
       </div>
 
       {err && <div className="form-error" style={{ marginBottom: 20 }}>{err}</div>}
-      {!summary && !err && <div className="page-loading">Loading account…</div>}
+      {!summary && !err && (
+        <div role="status" aria-live="polite">
+          <SkeletonStats count={4} />
+          <div style={{ height: 22 }} />
+          <SkeletonTable rows={5} cols={4} />
+        </div>
+      )}
 
       {summary && (
         <>

@@ -48,7 +48,7 @@ export default function Home() {
           </p>
           <div className="hero-actions">
             <Link to="/investments" className="btn btn-gold">Explore Investment Opportunities</Link>
-            <Link to="/portal/loans" className="btn btn-gold">Get a loan</Link>
+            <Link to="/loans" className="btn btn-gold">Get a loan</Link>
             <Link to="/legal-services" className="btn btn-outline-light">View Legal Services</Link>
           </div>
         </div>
@@ -198,7 +198,7 @@ export default function Home() {
               bank details, and the funds are credited to your wallet once the minimum balance is met.
             </p>
           </div>
-          <Link to="/portal/loans" className="btn btn-gold">Get a loan</Link>
+          <Link to="/loans" className="btn btn-gold">Get a loan</Link>
         </div>
       </section>
 

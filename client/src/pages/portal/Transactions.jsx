@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, money, fmtDate } from '../../services/api.js';
+import { SkeletonTable } from '../../components/Skeleton.jsx';
 
 const TYPE_LABELS = {
   deposit: 'Deposit', withdrawal: 'Withdrawal', investment_commitment: 'Investment committed',
@@ -11,11 +12,13 @@ export default function Transactions() {
   const [tx, setTx] = useState([]);
   const [filter, setFilter] = useState('all');
   const [err, setErr] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     api.get('/account/transactions')
-      .then((d) => setTx(d.transactions))
-      .catch((e) => setErr(e.message));
+      .then((d) => setTx(d.transactions || []))
+      .catch((e) => setErr(e.message))
+      .finally(() => setLoading(false));
   }, []);
 
   const filtered = filter === 'all'
@@ -61,7 +64,9 @@ export default function Transactions() {
 
       {err && <div className="form-error mt-3">{err}</div>}
 
-      <div className="table-wrap mt-3">
+      {loading && !err && <SkeletonTable rows={8} cols={6} />}
+
+      <div className="table-wrap mt-3" style={{ display: loading && !err ? 'none' : undefined }}>
         <table>
           <thead>
             <tr>

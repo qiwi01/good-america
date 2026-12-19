@@ -240,7 +240,26 @@ through the funding endpoint settings / before launch:
 - Helmet, CORS restricted to `CLIENT_URL`, role-based authorization (`investor` / `mini_admin` / `admin` / `compliance`)
 - Immutable audit log for sensitive actions (login, confirmations, rejections, valuations, role/status changes)
 
-## Launch checklist (business/legal)
+## Performance & hosting notes
+
+- **Never run background timers on serverless.** `server.js` only starts the hourly
+  interest loop when `VERCEL` is unset (or `SERVERLESS=true` is not set). A live
+  `setInterval` keeps a serverless invocation open, which makes requests hang until the
+  platform times them out — the usual cause of "everything is slow" after deploying. On
+  Vercel the accrual runs from `GET /api/cron/interest` (see `vercel.json`).
+- **Database timeouts.** The pool fails fast instead of hanging a request:
+  `PG_POOL_MAX` (default 5), `PG_CONNECT_TIMEOUT_MS` (10 s), `PG_STATEMENT_TIMEOUT_MS`
+  (20 s), `PG_QUERY_TIMEOUT_MS` (22 s).
+- **Slow-endpoint log.** Any `/api` request over 500 ms is logged as
+  `[api] GET /api/… 200 812ms`; set `LOG_REQUESTS=true` to log every request.
+- **Indexes.** Migration `009_indexes.sql` indexes the columns the consoles filter and
+  sort on (users, queues, positions, loans, notifications).
+- **Client.** Live FX rates are cached for 24 h and hydrated from that cache at module
+  load, so a rate refresh never remounts the app (it used to refetch every page). Identical
+  GETs that are in flight at the same time are coalesced, which also cancels the
+  double-fetch React StrictMode causes in development.
+
+
 
 - [ ] Confirm firm legal name, address, attorney names and bar numbers — replace placeholder content in `Attorneys.jsx` and `Contact.jsx`
 - [ ] Identify the investment operator entity; put its real name in each offering (`Admin → Offerings`)

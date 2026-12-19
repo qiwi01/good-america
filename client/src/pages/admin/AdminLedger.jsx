@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, moneyBoth, fmtDate } from '../../services/api.js';
+import { SkeletonTable } from '../../components/Skeleton.jsx';
 
 export default function AdminLedger() {
   const [ledger, setLedger] = useState([]);
@@ -30,7 +31,7 @@ export default function AdminLedger() {
       </div>
 
       {err && <div className="form-error" style={{ marginBottom: 18 }}>{err}</div>}
-      {loading && !err && <div className="page-loading">Loading the ledger…</div>}
+      {loading && !err && <SkeletonTable rows={8} cols={6} />}
 
       {tab === 'ledger' && (
         <div className="table-wrap">
