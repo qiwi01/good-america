@@ -6,11 +6,13 @@ export default function AdminLedger() {
   const [audit, setAudit] = useState([]);
   const [tab, setTab] = useState('ledger');
   const [err, setErr] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([api.get('/admin/ledger'), api.get('/admin/audit')])
       .then(([l, a]) => { setLedger(l.entries); setAudit(a.logs); })
-      .catch((e) => setErr(e.message));
+      .catch((e) => setErr(e.message))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -28,6 +30,7 @@ export default function AdminLedger() {
       </div>
 
       {err && <div className="form-error" style={{ marginBottom: 18 }}>{err}</div>}
+      {loading && !err && <div className="page-loading">Loading the ledger…</div>}
 
       {tab === 'ledger' && (
         <div className="table-wrap">

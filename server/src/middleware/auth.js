@@ -9,6 +9,10 @@ export function issueSession(res, user) {
     process.env.JWT_SECRET,
     { expiresIn: '12h' }
   );
+  // The cookie keeps single-tab browsers working. The token is returned to the
+  // client as well so each TAB can hold its own session (sessionStorage), which
+  // is what lets someone be signed in as a client in one tab and as an
+  // administrator in another without the two overwriting each other.
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -16,6 +20,7 @@ export function issueSession(res, user) {
     maxAge: 12 * 60 * 60 * 1000,
     path: '/'
   });
+  return token;
 }
 
 export function clearSession(res) {
@@ -23,7 +28,11 @@ export function clearSession(res) {
 }
 
 export function getSession(req) {
-  const token = req.cookies?.[COOKIE_NAME];
+  // A per-tab bearer token wins over the shared cookie, so two tabs can be
+  // signed in as different accounts in the same browser.
+  const header = String(req.headers?.authorization || '');
+  const bearer = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
+  const token = bearer || req.cookies?.[COOKIE_NAME];
   if (!token) return null;
   try {
     return jwt.verify(token, process.env.JWT_SECRET);

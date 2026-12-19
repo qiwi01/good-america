@@ -14,26 +14,70 @@ import {
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
+// Per-tab session token. sessionStorage is scoped to one tab, which is what
+// lets a client be signed in in one tab while staff are signed in in another
+// tab of the same browser. The httpOnly cookie is still sent as a fallback.
+const TOKEN_KEY = 'gal_token';
+
+export function getSessionToken() {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveSessionToken(token) {
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* storage unavailable — the cookie still works */
+  }
+}
+
+export function clearSessionToken() {
+  saveSessionToken(null);
+}
+
+// Requests can never hang the UI indefinitely (a stuck fetch used to leave
+// screens on "Loading…" forever).
+const TIMEOUT_MS = 20000;
+
 /**
  * Shared fetch wrapper.
  * - `credentials: 'include'` sends the httpOnly session cookie (same-origin in prod,
- *   proxied in local dev).
+ *   proxied in local dev); a per-tab bearer token is sent when present and takes
+ *   precedence server-side.
  * - Errors are thrown as an `Error` whose message is the server's `error` field, so
  *   callers can simply read `err.message`. A 401 carrying `MFA_CODE_REQUIRED`
  *   surfaces with that exact message so the login page can prompt for a 2FA code.
  * - GET / POST / PUT return the parsed JSON body (or `null` for 204).
  */
 async function request(url, { method = 'GET', body } = {}) {
+  const token = getSessionToken();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
   let res;
   try {
     res = await fetch(url, {
       method,
       credentials: 'include',
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      signal: controller.signal,
+      headers: {
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
       body: body !== undefined ? JSON.stringify(body) : undefined
     });
-  } catch {
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw new Error('The server took too long to respond — please try again.');
+    }
     throw new Error('Network error — please check your connection and try again.');
+  } finally {
+    clearTimeout(timer);
   }
 
   // 204 No Content has no body to parse.
@@ -47,6 +91,9 @@ async function request(url, { method = 'GET', body } = {}) {
   }
 
   if (!res.ok) {
+    // A dead/expired per-tab token is dropped so the cookie (or a fresh login)
+    // takes over instead of the app looping on 401s.
+    if (res.status === 401) clearSessionToken();
     // Server messages are written in USD; rewrite any "$1,234.56" into the
     // currency this visitor has selected before it reaches the screen.
     const message = (data && data.error) || `Request failed (${res.status})`;

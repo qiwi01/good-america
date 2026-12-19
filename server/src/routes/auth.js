@@ -105,14 +105,18 @@ router.post('/login', authLimiter, async (req, res, next) => {
         return res.status(401).json({ error: 'Invalid authentication code' });
       }
     }
-    issueSession(res, user);
+    const sessionToken = issueSession(res, user);
     await audit({ user, ip: req.ip }, 'user.login', 'user', user.id);
     res.json({
       user: {
         id: user.id, email: user.email, first_name: user.first_name,
         last_name: user.last_name, role: user.role,
-        email_verified_at: user.email_verified_at, mfa_enabled: user.mfa_enabled
-      }
+        email_verified_at: user.email_verified_at, mfa_enabled: user.mfa_enabled,
+        currency: user.currency || 'USD'
+      },
+      // Stored per tab by the client so separate tabs can hold separate
+      // sessions (client in one, staff console in another).
+      token: sessionToken
     });
   } catch (err) { next(err); }
 });

@@ -15,8 +15,15 @@ export default function AdminUsers() {
   const { user: me } = useAuth();
   const [users, setUsers] = useState([]);
   const [state, setState] = useState({});
+  const [loading, setLoading] = useState(true);
 
-  const load = () => api.get('/admin/users').then((d) => setUsers(d.users)).catch((e) => setState({ err: e.message }));
+  const load = () => {
+    setLoading(true);
+    return api.get('/admin/users')
+      .then((d) => { setUsers(d.users || []); setState({}); })
+      .catch((e) => setState({ err: e.message }))
+      .finally(() => setLoading(false));
+  };
   useEffect(() => { load(); }, []);
 
   const setStatus = async (id, status) => {
@@ -39,7 +46,12 @@ export default function AdminUsers() {
     <>
       <div className="page-title">
         <h1>Users</h1>
-        <span className="text-muted">{users.length} accounts</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span className="text-muted">
+            {loading ? 'Loading…' : `${users.length} account${users.length === 1 ? '' : 's'}`}
+          </span>
+          <button className="btn btn-outline btn-sm" onClick={load} disabled={loading}>Refresh</button>
+        </div>
       </div>
 
       {state.err && <div className="form-error" style={{ marginBottom: 18 }}>{state.err}</div>}
@@ -62,6 +74,13 @@ export default function AdminUsers() {
             </tr>
           </thead>
           <tbody>
+            {loading && users.length === 0 && (
+              <tr>
+                <td colSpan={8} className="text-muted" style={{ textAlign: 'center', padding: 26 }}>
+                  Loading users…
+                </td>
+              </tr>
+            )}
             {users.map((u) => {
               const isMe = me && Number(me.id) === Number(u.id);
               return (

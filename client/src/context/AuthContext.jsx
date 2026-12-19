@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { api } from '../services/api.js';
+import { api, saveSessionToken, clearSessionToken } from '../services/api.js';
 
 const AuthContext = createContext(null);
 
@@ -22,12 +22,20 @@ export function AuthProvider({ children }) {
 
   const login = async (payload) => {
     const data = await api.post('/auth/login', payload);
+    // Kept in sessionStorage: this tab stays on this account even if another tab
+    // signs in as somebody else.
+    if (data.token) saveSessionToken(data.token);
     setUser(data.user);
     return data.user;
   };
 
   const logout = async () => {
-    await api.post('/auth/logout');
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      /* the cookie may already be gone — still drop the local session */
+    }
+    clearSessionToken();
     setUser(null);
   };
 

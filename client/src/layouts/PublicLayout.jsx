@@ -43,7 +43,7 @@ export default function PublicLayout() {
 
   return (
     <>
-      <header className="site-header">
+      <header className="site-header site-header-public">
         <div className="container">
           <Link to="/" className="brand">
             <span className="brand-name">GOOD AMERICA</span>

@@ -20,7 +20,7 @@ export default function MiniAdminLayout() {
 
   return (
     <>
-      <header className="site-header">
+      <header className="site-header site-header-staff">
         <div className="container">
           <Link to="/mini-admin" className="brand">
             <span className="brand-name">GOOD AMERICA</span>

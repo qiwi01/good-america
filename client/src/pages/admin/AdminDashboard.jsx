@@ -7,6 +7,7 @@ export default function AdminDashboard() {
   const [recon, setRecon] = useState(null);
   const [users, setUsers] = useState([]);
   const [err, setErr] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
@@ -15,7 +16,7 @@ export default function AdminDashboard() {
       api.get('/admin/users')
     ]).then(([q, r, u]) => {
       setQueues(q); setRecon(r); setUsers(u.users);
-    }).catch((e) => setErr(e.message));
+    }).catch((e) => setErr(e.message)).finally(() => setLoading(false));
   }, []);
 
   return (
@@ -26,6 +27,7 @@ export default function AdminDashboard() {
       </div>
 
       {err && <div className="form-error" style={{ marginBottom: 20 }}>{err}</div>}
+      {loading && !err && <div className="page-loading">Loading operations overview…</div>}
 
       <div className="stat-strip">
         <div className="stat">

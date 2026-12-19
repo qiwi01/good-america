@@ -16,8 +16,15 @@ export default function AdminLoans() {
   const [state, setState] = useState({});
   const [proofs, setProofs] = useState({});
   const [lightbox, setLightbox] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const load = () => api.get('/admin/loans').then((d) => setLoans(d.loans || [])).catch((e) => setState({ err: e.message }));
+  const load = () => {
+    setLoading(true);
+    return api.get('/admin/loans')
+      .then((d) => setLoans(d.loans || []))
+      .catch((e) => setState({ err: e.message }))
+      .finally(() => setLoading(false));
+  };
   useEffect(() => { load(); }, []);
 
   const act = async (id, action) => {
@@ -47,6 +54,7 @@ export default function AdminLoans() {
       </div>
 
       {state.err && <div className="form-error" style={{ marginBottom: 18 }}>{state.err}</div>}
+      {loading && !state.err && <div className="page-loading">Loading loan applications…</div>}
       {state.ok && <div className="form-success" style={{ marginBottom: 18 }}>{state.ok}</div>}
 
       <div className="card">

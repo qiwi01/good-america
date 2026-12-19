@@ -46,11 +46,13 @@ export default function Loans() {
   const [idImage, setIdImage] = useState(null);
   const [idBusy, setIdBusy] = useState(false);
   const [bank, setBank] = useState({ accountHolder: '', bankName: '', routingNumber: '', accountNumber: '', accountType: 'checking' });
+  const [loading, setLoading] = useState(true);
 
   const load = () => api.get('/loans').then((d) => {
     setOffers(d.offers || []);
     setApplications(d.applications || []);
-  }).catch((e) => setErr(e.message));
+    setErr('');
+  }).catch((e) => setErr(e.message)).finally(() => setLoading(false));
   useEffect(() => { load(); }, []);
 
   const resetBank = () => setBank({ accountHolder: '', bankName: '', routingNumber: '', accountNumber: '', accountType: 'checking' });
@@ -119,6 +121,17 @@ export default function Loans() {
         </div>
 
         {err && <div className="form-error" style={{ marginBottom: 18 }}>{err}</div>}
+
+        {loading && !err && (
+          <div className="page-loading">Loading loan offers…</div>
+        )}
+
+        {!loading && !err && offers.length === 0 && (
+          <div className="empty">
+            No loan offers are available for your account right now.
+            {' '}<Link to="/portal/support">Contact support</Link> if you think this is a mistake.
+          </div>
+        )}
 
         <div className="grid grid-2">
           {offers.map((o) => {

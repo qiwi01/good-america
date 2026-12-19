@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../services/api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 export default function Register() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '' });
   const [state, setState] = useState({ busy: false, err: null, ok: null, url: null });
 
@@ -13,21 +16,22 @@ export default function Register() {
     setState({ busy: true, err: null, ok: null });
     try {
       await api.post('/auth/register', form);
-      // Accounts are verified on creation, so log the user straight in.
+      // Accounts are verified on creation, so sign in immediately. `login()`
+      // stores the session token and updates the app-wide user, which is what
+      // makes the navbar (and the portal) show the signed-in state.
       try {
-        await api.post('/auth/login', {
-          email: form.email,
-          password: form.password
-        });
-        window.location.assign('/');
+        const user = await login({ email: form.email, password: form.password });
+        const home = user.role === 'admin' || user.role === 'compliance'
+          ? '/admin'
+          : user.role === 'mini_admin' ? '/mini-admin' : '/portal';
+        navigate(home, { replace: true });
       } catch (loginErr) {
         // An MFA-protected account needs the code step on the login page.
         if (loginErr.message === 'MFA_CODE_REQUIRED') {
           sessionStorage.setItem('pendingLoginEmail', form.email);
-          window.location.assign('/login');
+          navigate('/login');
         } else {
-          // Any other login hiccup: send them to log in manually.
-          window.location.assign('/login');
+          navigate('/login');
         }
       }
     } catch (err) {

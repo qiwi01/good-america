@@ -7,8 +7,15 @@ export default function AdminQueues() {
   const [state, setState] = useState({});
   const [proofs, setProofs] = useState({}); // deposit id -> attachments
   const [lightbox, setLightbox] = useState(null); // enlarged proof image data URL
+  const [loading, setLoading] = useState(true);
 
-  const load = () => api.get('/admin/queues').then(setQueues).catch((e) => setState({ err: e.message }));
+  const load = () => {
+    setLoading(true);
+    return api.get('/admin/queues')
+      .then(setQueues)
+      .catch((e) => setState({ err: e.message }))
+      .finally(() => setLoading(false));
+  };
   useEffect(() => { load(); }, []);
 
   const act = async (kind, id, action) => {
@@ -44,6 +51,7 @@ export default function AdminQueues() {
       </div>
 
       {state.err && <div className="form-error" style={{ marginBottom: 18 }}>{state.err}</div>}
+      {loading && !state.err && <div className="page-loading">Loading the queues…</div>}
       {state.ok && <div className="form-success" style={{ marginBottom: 18 }}>{state.ok}</div>}
 
       <div className="card">

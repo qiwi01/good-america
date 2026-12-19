@@ -229,43 +229,15 @@ through the funding endpoint settings / before launch:
 ## Security
 
 - bcrypt (cost 12) password hashing, JWT in HttpOnly SameSite=Lax cookies (Secure in production)
+- **Per-tab sessions:** login returns the JWT that also goes into the cookie, and the client
+  keeps it in `sessionStorage`, sending it as `Authorization: Bearer`. Because sessionStorage
+  is per tab, one browser can stay signed in as a client in one tab and as a super admin in
+  another without either overwriting the other; the cookie stays as the fallback and a 401
+  drops that tab's token. Trade-off: the token is readable by JavaScript in its own tab (the
+  cookie remains HttpOnly for cookie-only use), so XSS hygiene still matters.
 - Optional TOTP two-factor authentication (RFC 6238, dependency-free implementation)
 - Rate limiting on auth (30/15min) and API-wide (300/min)
-- Helmet, CORS restricted to `CLIENT_URL`, role-based authorization (`investor` / `admin` / `compliance`)
-- Immutable audit log for sensitive actions (login, confirmations, rejections, valuations, role/status changes)
-
-## Launch checklist (business/legal)
-
-- [ ] Confirm firm legal name, address, attorney names and bar numbers — replace placeholder content in `Attorneys.jsx` and `Contact.jsx`
-- [ ] Identify the investment operator entity; put its real name in each offering (`Admin → Offerings`)
-- [ ] Securities counsel review: registration/exemption status per offering before publishing
-- [ ] Upload real offering documents; publish offerings only after legal sign-off
-- [ ] Configure business funding accounts (crypto addresses, Zelle/Venmo business handles) — never personal
-- [ ] Set strong `JWT_SECRET`, real `SEED_ADMIN_PASSWORD`, HTTPS, `PG_SSL=true` for managed Postgres
-- [ ] Configure email delivery (currently logs verification/reset links to the server console)
-- [ ] Privacy review, accessibility pass, penetration test
-   - closing a position → `investment_maturity` credit + final valuation
-4. **Valuations ≠ cash.** Admin-recorded valuations feed unrealized P/L display only;
-   the UI states this wherever values appear.
-5. **Money arithmetic** uses integer cents helpers (`server/src/lib/money.js`), not floats.
-
-## Funding methods
-
-Crypto, Zelle, Venmo and debit card are supported as **reference + admin confirmation**
-flows (no third-party API keys required). Configure real business payment instructions
-through the funding endpoint settings / before launch:
-
-- Never present personal accounts or wallets — only the operator's business accounts.
-- **Gift cards are not accepted for investment funding** (stated in UI and docs).
-- To switch debit cards to a provider (e.g. Stripe), add an adapter in
-  `server/src/routes/funding.js`; the request/confirmation ledger path stays the same.
-
-## Security
-
-- bcrypt (cost 12) password hashing, JWT in HttpOnly SameSite=Lax cookies (Secure in production)
-- Optional TOTP two-factor authentication (RFC 6238, dependency-free implementation)
-- Rate limiting on auth (30/15min) and API-wide (300/min)
-- Helmet, CORS restricted to `CLIENT_URL`, role-based authorization (`investor` / `admin` / `compliance`)
+- Helmet, CORS restricted to `CLIENT_URL`, role-based authorization (`investor` / `mini_admin` / `admin` / `compliance`)
 - Immutable audit log for sensitive actions (login, confirmations, rejections, valuations, role/status changes)
 
 ## Launch checklist (business/legal)

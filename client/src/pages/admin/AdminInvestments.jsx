@@ -5,8 +5,15 @@ export default function AdminInvestments() {
   const [rows, setRows] = useState([]);
   const [modal, setModal] = useState(null); // {id, kind: 'valuation'|'close', value: ''}
   const [state, setState] = useState({});
+  const [loading, setLoading] = useState(true);
 
-  const load = () => api.get('/admin/investments').then((d) => setRows(d.investments)).catch((e) => setState({ err: e.message }));
+  const load = () => {
+    setLoading(true);
+    return api.get('/admin/investments')
+      .then((d) => setRows(d.investments || []))
+      .catch((e) => setState({ err: e.message }))
+      .finally(() => setLoading(false));
+  };
   useEffect(() => { load(); }, []);
 
   const submit = async (e) => {
@@ -39,6 +46,7 @@ export default function AdminInvestments() {
       </div>
 
       {state.err && <div className="form-error" style={{ marginBottom: 18 }}>{state.err}</div>}
+      {loading && !state.err && <div className="page-loading">Loading positions…</div>}
       {state.ok && <div className="form-success" style={{ marginBottom: 18 }}>{state.ok}</div>}
 
       <div className="table-wrap">

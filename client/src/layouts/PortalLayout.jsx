@@ -13,7 +13,7 @@ export default function PortalLayout() {
 
   return (
     <>
-      <header className="site-header">
+      <header className="site-header site-header-staff">
         <div className="container">
           <Link to="/" className="brand">
             <span className="brand-name">GOOD AMERICA</span>
