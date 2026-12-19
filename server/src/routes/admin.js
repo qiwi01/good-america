@@ -1,14 +1,27 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { query, withTransaction } from '../db/pool.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { requireAuth, requireRole, requireSuperAdmin } from '../middleware/auth.js';
 import { audit } from '../middleware/audit.js';
-import { normalizeMoney, cmpMoney, addMoney } from '../lib/money.js';
+import { isValidAmount, normalizeMoney, cmpMoney, addMoney } from '../lib/money.js';
 import { notifyUser } from '../lib/telegram.js';
 import { runAccrualTick } from '../jobs/interestJob.js';
 import { processDueLoans } from './loans.js';
 
 const router = Router();
-router.use(requireAuth, requireRole('admin', 'compliance'));
+// Mini admins are allowed in, but every global listing below is wrapped in
+// requireSuperAdmin — they only ever see the user they searched for.
+router.use(requireAuth, requireRole('admin', 'compliance', 'mini_admin'));
+
+// Searching is the mini admin's only entry point, so it is rate limited to stop
+// someone enumerating the user table a query at a time.
+const searchLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many searches — wait a moment and try again' }
+});
 
 // Confirming a deposit is the ONLY way cash is credited: it writes a
 // 'deposit' credit ledger entry inside the same transaction that marks the
@@ -138,7 +151,7 @@ router.post('/investments/:id/go-live', async (req, res, next) => {
 
 // Run one hourly accrual pass. The scheduled job calls the same function; this
 // endpoint exists for manual runs and for a serverless cron to invoke.
-router.post('/interest/tick', async (req, res, next) => {
+router.post('/interest/tick', requireSuperAdmin, async (req, res, next) => {
   try {
     const written = await runAccrualTick();
     await audit(req, 'interest.tick', 'system', null, { rowsWritten: written });
@@ -223,7 +236,7 @@ router.post('/withdrawals/:id/reject', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.get('/queues', async (req, res, next) => {
+router.get('/queues', requireSuperAdmin, async (req, res, next) => {
   try {
     const [deposits, withdrawals] = await Promise.all([
       query(
@@ -251,7 +264,7 @@ router.get('/queues', async (req, res, next) => {
 
 
 // --- Offerings management ---
-router.post('/offerings', async (req, res, next) => {
+router.post('/offerings', requireSuperAdmin, async (req, res, next) => {
   try {
     const b = req.body || {};
     if (!b.title || !b.category) return res.status(400).json({ error: 'Title and category are required' });
@@ -271,7 +284,7 @@ router.post('/offerings', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.put('/offerings/:id', async (req, res, next) => {
+router.put('/offerings/:id', requireSuperAdmin, async (req, res, next) => {
   try {
     const b = req.body || {};
     const fields = ['tagline','operator_name','summary','strategy','fees','returns_text','risks',
@@ -327,6 +340,31 @@ router.post('/investments/:id/close', async (req, res, next) => {
     res.json({ ok: true, proceeds });
   } catch (err) { next(err); }
 });
+// --- Valuations (drive unrealized P&L display; never move cash) ---
+// Recording a valuation is the only way the displayed value of a position
+// changes short of closing it. Available to mini admins for the user they are
+// working on (they open the position from that user's overview).
+router.post('/investments/:id/valuation', async (req, res, next) => {
+  try {
+    const value = String(req.body?.value ?? '').trim();
+    if (!isValidAmount(value)) {
+      return res.status(400).json({ error: 'Enter a valid valuation, for example 1050.00' });
+    }
+    const inv = await query('SELECT id, user_id, status FROM investments WHERE id = $1', [req.params.id]);
+    if (!inv.rows.length) return res.status(404).json({ error: 'Investment not found' });
+    if (inv.rows[0].status === 'closed') {
+      return res.status(400).json({ error: 'This investment is closed' });
+    }
+    await query(
+      'INSERT INTO valuations (investment_id, value, created_by) VALUES ($1,$2,$3)',
+      [inv.rows[0].id, value, req.user.id]
+    );
+    await audit(req, 'investment.valuation', 'investment', inv.rows[0].id, { value });
+    res.json({ ok: true, value: normalizeMoney(value) });
+  } catch (err) { next(err); }
+});
+
+
 
 // Proof images submitted with a deposit (payment receipt / gift card photo).
 // Base64 data URLs, returned only to admins reviewing the queue.
@@ -343,7 +381,7 @@ router.get('/deposits/:id/attachments', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.get('/offerings', async (req, res, next) => {
+router.get('/offerings', requireSuperAdmin, async (req, res, next) => {
   try {
     const { rows } = await query('SELECT * FROM offerings ORDER BY sort_order, id');
     res.json({ offerings: rows });
@@ -352,7 +390,7 @@ router.get('/offerings', async (req, res, next) => {
 
 
 // --- Users ---
-router.get('/users', async (req, res, next) => {
+router.get('/users', requireSuperAdmin, async (req, res, next) => {
   try {
     const { rows } = await query(
       `SELECT u.id, u.email, u.first_name, u.last_name, u.role, u.status, u.email_verified_at,
@@ -365,7 +403,7 @@ router.get('/users', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.post('/users/:id/status', async (req, res, next) => {
+router.post('/users/:id/status', requireSuperAdmin, async (req, res, next) => {
   try {
     const { status } = req.body || {};
     if (!['active','suspended'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
@@ -379,8 +417,173 @@ router.post('/users/:id/status', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// --- Scoped user access (mini admin + super admin) ---
+//
+// A mini admin has no listing: they must search for one user, and the search is
+// deliberately narrow (at least 3 characters, at most 10 rows, rate limited).
+// Opening the result gives them that user's full history and every review action
+// for it — but nothing global, and no way to delete history (there is no delete
+// path for the ledger or deposit records anywhere in the API).
+router.get('/users/search', searchLimiter, async (req, res, next) => {
+  try {
+    const raw = String(req.query.q || '').trim();
+    const isId = /^#?\d+$/.test(raw);
+    // A full user ID is an exact match, so short numeric queries are fine;
+    // anything else needs 3 characters to avoid one-letter fishing.
+    if (!isId && raw.length < 3) {
+      return res.status(400).json({ error: 'Enter at least 3 characters of the email or name, or a full user ID' });
+    }
+    const id = isId ? Number(raw.replace('#', '')) : null;
+    const like = `%${raw.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+
+    const { rows } = await query(
+      `SELECT u.id, u.email, u.first_name, u.last_name, u.role, u.status,
+              u.email_verified_at, u.created_at,
+              (SELECT COALESCE(SUM(CASE WHEN l.direction = 'credit' THEN l.amount ELSE -l.amount END), 0)
+                 FROM ledger_entries l WHERE l.user_id = u.id AND l.status = 'posted') AS cash_balance
+         FROM users u
+        WHERE ($1::int IS NOT NULL AND u.id = $1)
+           OR u.email ILIKE $2
+           OR (u.first_name || ' ' || u.last_name) ILIKE $2
+        ORDER BY (u.id = $1) DESC NULLS LAST, u.email
+        LIMIT 10`,
+      [id, like]
+    );
+
+    res.json({
+      users: rows.map((r) => ({ ...r, cash_balance: normalizeMoney(r.cash_balance) }))
+    });
+  } catch (err) { next(err); }
+});
+
+// Everything about one user, for the scoped console: profile, balances, every
+// deposit, withdrawal, position and loan (with review state) and the
+// append-only ledger history.
+router.get('/users/:id/overview', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Enter a valid user ID' });
+    }
+
+    const user = await query(
+      `SELECT id, email, first_name, last_name, role, status, phone, email_verified_at,
+              mfa_enabled, currency, created_at
+         FROM users WHERE id = $1`,
+      [id]
+    );
+    if (!user.rows.length) return res.status(404).json({ error: 'User not found' });
+
+    const [balance, ledger, deposits, withdrawals, positions, loans, tickets] = await Promise.all([
+      query(
+        `SELECT COALESCE(SUM(CASE WHEN direction = 'credit' THEN amount ELSE -amount END), 0) AS cash
+           FROM ledger_entries WHERE user_id = $1 AND status = 'posted'`,
+        [id]
+      ),
+      query(
+        `SELECT id, type, direction, amount, status, reference, memo, created_at
+           FROM ledger_entries WHERE user_id = $1
+          ORDER BY created_at DESC, id DESC LIMIT 200`,
+        [id]
+      ),
+      query(
+        `SELECT d.id, d.method, d.amount, d.status, d.reference, d.reject_reason,
+                d.gift_card_type, d.term_months, d.created_at, d.reviewed_at,
+                o.title AS plan_title, o.slug AS plan_slug,
+                (SELECT COUNT(*) FROM deposit_attachments a WHERE a.deposit_id = d.id) AS attachment_count
+           FROM deposit_requests d
+           LEFT JOIN offerings o ON o.id = d.offering_id
+          WHERE d.user_id = $1
+          ORDER BY d.created_at DESC LIMIT 100`,
+        [id]
+      ),
+      query(
+        `SELECT id, amount, destination, status, reject_reason, created_at, reviewed_at
+           FROM withdrawal_requests
+          WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100`,
+        [id]
+      ),
+      query(
+        `SELECT i.id, i.principal, i.status, i.term_months, i.rate_bps,
+                i.committed_at, i.live_at, i.closed_at,
+                o.title AS offering_title,
+                COALESCE((SELECT SUM(a.amount) FROM interest_accruals a
+                           WHERE a.investment_id = i.id), 0) AS accrued,
+                COALESCE((SELECT v.value FROM valuations v
+                           WHERE v.investment_id = i.id
+                           ORDER BY v.valuation_date DESC, v.id DESC LIMIT 1), i.principal) AS latest_value
+           FROM investments i JOIN offerings o ON o.id = i.offering_id
+          WHERE i.user_id = $1 ORDER BY i.committed_at DESC`,
+        [id]
+      ),
+      query(
+        `SELECT l.*, (SELECT COUNT(*) FROM loan_attachments a WHERE a.loan_id = l.id) AS attachment_count
+           FROM loan_applications l WHERE l.user_id = $1 ORDER BY l.created_at DESC`,
+        [id]
+      ),
+      query(
+        `SELECT COUNT(*) AS open FROM support_tickets WHERE user_id = $1 AND status <> 'closed'`,
+        [id]
+      )
+    ]);
+
+    const shaped = positions.rows.map((r) => {
+      const principal = normalizeMoney(r.principal);
+      const accrued = normalizeMoney(r.accrued);
+      return {
+        ...r,
+        principal,
+        accrued,
+        currentValue: addMoney(principal, accrued),
+        latestValue: normalizeMoney(addMoney(normalizeMoney(r.latest_value), accrued))
+      };
+    });
+
+    res.json({
+      user: user.rows[0],
+      cash: normalizeMoney(balance.rows[0].cash),
+      amountInvested: shaped.reduce(
+        (sum, r) => (r.status === 'closed' ? sum : addMoney(sum, r.principal)), '0.00'),
+      currentValue: shaped.reduce(
+        (sum, r) => (r.status === 'closed' ? sum : addMoney(sum, r.currentValue)), '0.00'),
+      openTickets: Number(tickets.rows[0].open),
+      transactions: ledger.rows.map((r) => ({ ...r, amount: normalizeMoney(r.amount) })),
+      deposits: deposits.rows.map((r) => ({
+        ...r,
+        amount: normalizeMoney(r.amount),
+        attachment_count: Number(r.attachment_count)
+      })),
+      withdrawals: withdrawals.rows.map((r) => ({ ...r, amount: normalizeMoney(r.amount) })),
+      positions: shaped,
+      loans: loans.rows.map((r) => ({ ...mapLoan(r), attachment_count: Number(r.attachment_count) }))
+    });
+  } catch (err) { next(err); }
+});
+
+// Super admins only: promote/demote an account (e.g. create a mini admin).
+router.post('/users/:id/role', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const role = String(req.body?.role || '');
+    if (!['investor', 'mini_admin', 'compliance', 'admin'].includes(role)) {
+      return res.status(400).json({ error: 'Invalid role' });
+    }
+    if (Number(req.params.id) === req.user.id) {
+      return res.status(400).json({ error: 'You cannot change your own role' });
+    }
+    const { rows } = await query(
+      'UPDATE users SET role = $2, updated_at = now() WHERE id = $1 RETURNING id, role',
+      [req.params.id, role]
+    );
+    if (!rows.length) return res.status(404).json({ error: 'User not found' });
+    await audit(req, 'user.role_changed', 'user', req.params.id, { role });
+    res.json({ ok: true, user: rows[0] });
+  } catch (err) { next(err); }
+});
+
+
+
 // --- All investments (admin view) ---
-router.get('/investments', async (req, res, next) => {
+router.get('/investments', requireSuperAdmin, async (req, res, next) => {
   try {
     const { rows } = await query(
       `SELECT i.id, i.principal, i.status, i.committed_at, i.closed_at,
@@ -398,7 +601,7 @@ router.get('/investments', async (req, res, next) => {
 });
 
 // --- Reconciliation: aggregate ledger totals ---
-router.get('/reconciliation', async (req, res, next) => {
+router.get('/reconciliation', requireSuperAdmin, async (req, res, next) => {
   try {
     const { rows } = await query(
       `SELECT type, direction,
@@ -419,7 +622,7 @@ router.get('/reconciliation', async (req, res, next) => {
 });
 
 // --- Audit log ---
-router.get('/audit', async (req, res, next) => {
+router.get('/audit', requireSuperAdmin, async (req, res, next) => {
   try {
     const { rows } = await query(
       `SELECT a.*, u.email AS actor_email
@@ -431,7 +634,7 @@ router.get('/audit', async (req, res, next) => {
 });
 
 // --- All ledger entries (admin) ---
-router.get('/ledger', async (req, res, next) => {
+router.get('/ledger', requireSuperAdmin, async (req, res, next) => {
   try {
     const { rows } = await query(
       `SELECT l.*, u.email FROM ledger_entries l
@@ -468,7 +671,7 @@ const mapLoan = (r) => ({
   attachment_count: Number(r.attachment_count)
 });
 
-router.get('/loans', async (req, res, next) => {
+router.get('/loans', requireSuperAdmin, async (req, res, next) => {
   try {
     const { rows } = await query(
       `SELECT l.*, u.email, u.first_name, u.last_name,

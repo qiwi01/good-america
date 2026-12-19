@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, money } from '../../services/api.js';
+import { api, money, localizeUsd } from '../../services/api.js';
 
 const STATUS_BADGE = { preapproved: 'badge-amber', id_submitted: 'badge-amber', verified: 'badge-green', pending_funds: 'badge-amber', funded: 'badge-green', rejected: 'badge-red' };
 const STATUS_TEXT = { preapproved: 'Pre-approved', id_submitted: 'Verification pending', verified: 'Identity verified', pending_funds: 'Awaiting deposit', funded: 'Credited', rejected: 'Not verified' };
@@ -94,13 +94,14 @@ export default function Loans() {
     try {
       const d = await api.post(`/loans/${selected.id}/bank`, bank);
       setSelected(d.application);
-      setOk(d.message);
+      // The server writes these messages in USD; show them in the selected currency.
+      setOk(localizeUsd(d.message));
       load();
       if (d.credited) {
         // Funds were already available — the loan is now credited and the
         // "funded" state is shown in place on this page.
       } else {
-        navigate('/portal/funding', { state: { loanDepositNotice: d.message } });
+        navigate('/portal/funding', { state: { loanDepositNotice: localizeUsd(d.message) } });
       }
     } catch (e) { setErr(e.message); setBusy(null); }
   };

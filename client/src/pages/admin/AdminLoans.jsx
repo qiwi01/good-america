@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
-import { api, money, fmtDate } from '../../services/api.js';
+import { api, moneyBoth, fmtDate } from '../../services/api.js';
 
 const STATUS_BADGE = { preapproved: 'badge-amber', id_submitted: 'badge-amber', verified: 'badge-green', pending_funds: 'badge-amber', funded: 'badge-green', rejected: 'badge-red' };
-const TIER_LABEL = { tier_1: '$500 – $5,000', tier_2: '$5,001 – $10,000' };
+// Loan tiers mirror server/src/routes/loans.js; rendered per call so the ranges
+// follow the selected currency (with the USD ledger value alongside).
+const tierLabel = (tier) => {
+  if (tier === 'tier_2') return `${moneyBoth(5001)} – ${moneyBoth(10000)}`;
+  if (tier === 'tier_1') return `${moneyBoth(500)} – ${moneyBoth(5000)}`;
+  return tier || '—';
+};
 
 export default function AdminLoans() {
   const [loans, setLoans] = useState([]);
@@ -53,7 +59,7 @@ export default function AdminLoans() {
                 <strong>#{l.id} — {l.first_name} {l.last_name}</strong>{' '}
                 <span className="text-muted">({l.email})</span>
                 <div className="text-muted" style={{ fontSize: '0.86rem' }}>
-                  {TIER_LABEL[l.tier] || l.tier} · pre-approved {money(l.amount)} ·{' '}
+                  {tierLabel(l.tier)} · pre-approved {moneyBoth(l.amount)} ·{' '}
                   <span className={`badge ${STATUS_BADGE[l.status] || 'badge-navy'}`}>{l.status}</span> · {fmtDate(l.created_at)}
                 </div>
                 {l.bank_name && (
@@ -63,7 +69,7 @@ export default function AdminLoans() {
                 )}
                 {l.min_deposit && (
                   <div className="text-muted" style={{ fontSize: '0.86rem' }}>
-                    Required wallet balance: {money(l.min_deposit)}
+                    Required wallet balance: {moneyBoth(l.min_deposit)}
                   </div>
                 )}
                 {l.reject_reason && <div className="hint">Rejected: {l.reject_reason}</div>}

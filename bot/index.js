@@ -13,6 +13,7 @@ import TelegramBot from 'node-telegram-bot-api';
 import { query } from '../server/src/db/pool.js';
 import { projectValue } from '../server/src/lib/rates.js';
 import { normalizeMoney, addMoney } from '../server/src/lib/money.js';
+import { formatMoney, normalizeCurrency, refreshRates, rateFor } from '../server/src/lib/fx.js';
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const PUBLIC_URL = (process.env.PUBLIC_URL || 'https://goodamericalawfirm.com').replace(/\/$/, '');
@@ -59,13 +60,25 @@ async function getPlans() {
   return rows;
 }
 
-// Look up the platform user_id bound to a Telegram account (null if unlinked).
-async function linkedUserId(telegramId) {
+// Look up the platform account bound to a Telegram account (null if unlinked).
+// The account's saved currency is what the bot writes every amount in, so the
+// figures match the website the user is reading.
+async function linkedAccount(telegramId) {
   const { rows } = await query(
-    'SELECT user_id FROM telegram_links WHERE telegram_id = $1 AND user_id IS NOT NULL LIMIT 1',
+    `SELECT t.user_id, COALESCE(u.currency, 'USD') AS currency
+       FROM telegram_links t
+       JOIN users u ON u.id = t.user_id
+      WHERE t.telegram_id = $1 AND t.user_id IS NOT NULL LIMIT 1`,
     [telegramId]
   );
-  return rows[0] ? rows[0].user_id : null;
+  if (!rows.length) return null;
+  return { userId: rows[0].user_id, currency: normalizeCurrency(rows[0].currency) };
+}
+
+// Currency for this chat: the linked account's preference, else USD.
+async function currencyFor(telegramId) {
+  const account = await linkedAccount(telegramId);
+  return account ? account.currency : 'USD';
 }
 
 // Generate a fresh one-time code for this Telegram account and store it.
@@ -87,14 +100,16 @@ function welcome(name) {
 }
 
 
-const plansText = async () => {
+const plansText = async (currency = 'USD') => {
+  const target = normalizeCurrency(currency);
+  if (target !== 'USD') await refreshRates();
   const plans = await getPlans();
   const lines = ['<b>Investment Plans</b>', ''];
   for (const p of plans) {
-    const max = p.max_amount ? normalizeMoney(p.max_amount) : '∞';
+    const max = p.max_amount ? formatMoney(p.max_amount, target) : '∞';
     lines.push(
       `<b>${esc(p.title)}</b>`,
-      `• Range: $${normalizeMoney(p.minimum_amount)} – $${max}`,
+      `• Range: ${formatMoney(p.minimum_amount, target)} – ${max}`,
       `• Return: ${monthlyPct(p.annual_rate_bps)}% per month`,
       `• Term: ${p.min_term_months ?? 2}–${p.max_term_months ?? 60} months`,
       ''
@@ -120,16 +135,18 @@ const HELP = [
 
 // ── Portfolio / activity ─────────────────────────────────────────────────────
 const portfolioText = async (telegramId) => {
-  const uid = await linkedUserId(telegramId);
-  if (!uid) {
+  const account = await linkedAccount(telegramId);
+  if (!account) {
     return `You haven't linked your website account yet.\n\nTap <b>Link Account</b> or send /link to get started.`;
   }
+  const currency = account.currency;
+  if (currency !== 'USD') await refreshRates();
   const { rows } = await query(
     `SELECT i.id, i.principal, i.status, o.title,
             COALESCE((SELECT SUM(a.amount) FROM interest_accruals a WHERE a.investment_id = i.id), 0) AS accrued
        FROM investments i JOIN offerings o ON o.id = i.offering_id
       WHERE i.user_id = $1 ORDER BY i.committed_at DESC`,
-    [uid]
+    [account.userId]
   );
   if (!rows.length) return 'You have no investments yet.';
   const lines = ['<b>Your Investments</b>', ''];
@@ -144,25 +161,28 @@ const portfolioText = async (telegramId) => {
     const badge = r.status === 'active' ? '🟢 Live' : r.status === 'pending' ? '🟡 Pending' : '⚪ Closed';
     lines.push(
       `${badge} <b>${esc(r.title)}</b> #${r.id}`,
-      `  Principal: $${principal}`,
-      `  Earned: $${accrued}`,
-      `  Value: $${value}`,
+      `  Principal: ${formatMoney(principal, currency)}`,
+      `  Earned: ${formatMoney(accrued, currency)}`,
+      `  Value: ${formatMoney(value, currency)}`,
       ''
     );
   }
   lines.push(
-    `<b>Total principal:</b> $${totalPrincipal}`,
-    `<b>Total earned:</b> $${totalAccrued}`,
-    `<b>Total value:</b> $${addMoney(totalPrincipal, totalAccrued)}`
+    `<b>Total principal:</b> ${formatMoney(totalPrincipal, currency)}`,
+    `<b>Total earned:</b> ${formatMoney(totalAccrued, currency)}`,
+    `<b>Total value:</b> ${formatMoney(addMoney(totalPrincipal, totalAccrued), currency)}`
   );
   return lines.join('\n');
 };
 
 const activityText = async (telegramId) => {
-  const uid = await linkedUserId(telegramId);
-  if (!uid) {
+  const account = await linkedAccount(telegramId);
+  if (!account) {
     return `You haven't linked your website account yet.\n\nTap <b>Link Account</b> or send /link to get started.`;
   }
+  const uid = account.userId;
+  const currency = account.currency;
+  if (currency !== 'USD') await refreshRates();
   const [deposits, withdrawals] = await Promise.all([
     query(
       `SELECT method, amount, status FROM deposit_requests
@@ -178,14 +198,14 @@ const activityText = async (telegramId) => {
   if (deposits.rows.length) {
     lines.push('<b>Deposits</b>');
     for (const d of deposits.rows) {
-      lines.push(`${icon[d.status] || '•'} $${normalizeMoney(d.amount)} · ${esc(d.method)} · ${esc(d.status)}`);
+      lines.push(`${icon[d.status] || '•'} ${formatMoney(d.amount, currency)} · ${esc(d.method)} · ${esc(d.status)}`);
     }
     lines.push('');
   }
   if (withdrawals.rows.length) {
     lines.push('<b>Withdrawals</b>');
     for (const w of withdrawals.rows) {
-      lines.push(`${icon[w.status] || '•'} $${normalizeMoney(w.amount)} · ${esc(w.status)}`);
+      lines.push(`${icon[w.status] || '•'} ${formatMoney(w.amount, currency)} · ${esc(w.status)}`);
     }
     lines.push('');
   }
@@ -202,7 +222,7 @@ bot.onText(/^\/start(?:\s|$)/, async (msg) => {
 bot.onText(/^\/help(?:\s|$)/, async (msg) => send(msg.chat.id, HELP));
 
 bot.onText(/^\/plans(?:\s|$)/, async (msg) => {
-  await send(msg.chat.id, await plansText(), MAIN_KEYBOARD);
+  await send(msg.chat.id, await plansText(await currencyFor(msg.from.id)), MAIN_KEYBOARD);
 });
 
 bot.onText(/^\/link(?:\s|$)/, async (msg) => {
@@ -247,7 +267,7 @@ bot.on('callback_query', async (q) => {
   try {
     if (data === 'plans') {
       await bot.answerCallbackQuery(q.id);
-      await send(chatId, await plansText(), MAIN_KEYBOARD);
+      await send(chatId, await plansText(await currencyFor(q.from.id)), MAIN_KEYBOARD);
     } else if (data === 'calc') {
       await bot.answerCallbackQuery(q.id);
       const plans = await getPlans();
@@ -273,11 +293,17 @@ bot.on('callback_query', async (q) => {
       const slug = data.split(':')[1];
       const plan = (await getPlans()).find((p) => p.slug === slug);
       if (!plan) return;
-      const max = plan.max_amount ? normalizeMoney(plan.max_amount) : '∞';
-      pending.set(chatId, { step: 'amount', plan });
+      // Ask for the amount in the currency this chat reads, not in USD.
+      const currency = await currencyFor(q.from.id);
+      if (currency !== 'USD') await refreshRates();
+      const minUsd = Number(normalizeMoney(plan.minimum_amount));
+      const maxUsd = plan.max_amount ? Number(normalizeMoney(plan.max_amount)) : null;
+      const minLabel = formatMoney(minUsd, currency);
+      const maxLabel = maxUsd ? formatMoney(maxUsd, currency) : 'no limit';
+      pending.set(chatId, { step: 'amount', plan, currency, rate: rateFor(currency) });
       await send(chatId,
         `<b>${esc(plan.title)}</b> · ${monthlyPct(plan.annual_rate_bps)}%/month\n\n` +
-        `Enter an amount between $${normalizeMoney(plan.minimum_amount)} and $${max} (e.g. 5000):`
+        `Enter an amount in ${currency} between ${minLabel} and ${maxLabel}:`
       );
     }
   } catch (err) {
@@ -291,17 +317,29 @@ bot.on('message', async (msg) => {
   if (!state || !msg.text || msg.text.startsWith('/')) return;
 
   if (state.step === 'amount') {
-    const amount = msg.text.trim().replace(/[$,\s]/g, '');
-    if (!/^\d+(\.\d{1,2})?$/.test(amount)) {
+    const raw = msg.text.trim().replace(/[$,\s]/g, '');
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) {
       return send(msg.chat.id, 'Please enter a valid amount, e.g. 5000 or 5000.00');
     }
-    state.amount = amount;
+    // The visitor typed in their own currency; the projection runs in USD.
+    const currency = state.currency || 'USD';
+    const rate = state.rate || 1;
+    const usd = (Number(raw) / rate).toFixed(2);
+    const minUsd = Number(normalizeMoney(state.plan.minimum_amount));
+    const maxUsd = state.plan.max_amount ? Number(normalizeMoney(state.plan.max_amount)) : null;
+    if (Number(usd) < minUsd || (maxUsd && Number(usd) > maxUsd)) {
+      const minLabel = formatMoney(minUsd, currency);
+      const maxLabel = maxUsd ? formatMoney(maxUsd, currency) : 'no limit';
+      return send(msg.chat.id, `Enter an amount in ${currency} between ${minLabel} and ${maxLabel}.`);
+    }
+    state.amount = usd;
+    state.currency = currency;
     state.step = 'months';
     pending.set(msg.chat.id, state);
     const maxM = state.plan.max_term_months ?? 60;
     const minM = state.plan.min_term_months ?? 2;
     return send(msg.chat.id,
-      `Amount: <b>$${normalizeMoney(amount)}</b>\n\nFor how many months? (${minM}–${maxM})`
+      `Amount: <b>${formatMoney(usd, currency)}</b>\n\nFor how many months? (${minM}–${maxM})`
     );
   }
 
@@ -314,16 +352,17 @@ bot.on('message', async (msg) => {
     }
     pending.delete(msg.chat.id);
     const proj = projectValue(state.amount, state.plan.annual_rate_bps, months);
+    const currency = state.currency || 'USD';
     return send(msg.chat.id,
       [
         `<b>Projection — ${esc(state.plan.title)}</b>`,
         '',
-        `Amount: $${proj.principal}`,
+        `Amount: ${formatMoney(proj.principal, currency)}`,
         `Term: ${months} months`,
         `Rate: ${monthlyPct(state.plan.annual_rate_bps)}% per month`,
         '',
-        `💰 <b>Total after ${months} months:</b> $${proj.total}`,
-        `📈 <b>Interest earned:</b> $${proj.interest}`,
+        `💰 <b>Total after ${months} months:</b> ${formatMoney(proj.total, currency)}`,
+        `📈 <b>Interest earned:</b> ${formatMoney(proj.interest, currency)}`,
         '',
         `<a href="${INVEST_URL}">Invest on the website →</a>`
       ].join('\n'),

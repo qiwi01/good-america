@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, money, fmtDate } from '../../services/api.js';
+import { api, moneyBoth, fmtDate } from '../../services/api.js';
 
 export default function AdminLedger() {
   const [ledger, setLedger] = useState([]);
@@ -49,7 +49,7 @@ export default function AdminLedger() {
                       {e.direction}
                     </span>
                   </td>
-                  <td className="num">{money(e.amount)}</td>
+                  <td className="num">{moneyBoth(e.amount)}</td>
                   <td className="text-muted">{e.reference || '—'}</td>
                   <td>{e.memo || '—'}</td>
                   <td>{fmtDate(e.created_at)}</td>

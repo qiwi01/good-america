@@ -4,7 +4,13 @@
 // VITE_API_URL is only needed if the API is ever hosted on another origin.
 // NOTE: Vite inlines import.meta.env.* at build time — never use process.env here,
 // it does not exist in the browser.
-import { formatMoney } from '../lib/currency.js';
+import {
+  formatMoney,
+  formatMoneyBoth,
+  localizeMoneyText,
+  getCurrentCurrency,
+  getLocale
+} from '../lib/currency.js';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -41,7 +47,10 @@ async function request(url, { method = 'GET', body } = {}) {
   }
 
   if (!res.ok) {
-    throw new Error((data && data.error) || `Request failed (${res.status})`);
+    // Server messages are written in USD; rewrite any "$1,234.56" into the
+    // currency this visitor has selected before it reaches the screen.
+    const message = (data && data.error) || `Request failed (${res.status})`;
+    throw new Error(localizeMoneyText(message, getCurrentCurrency()));
   }
   return data;
 }
@@ -69,5 +78,12 @@ function withPrefix(path) {
 
 export const money = (v) => formatMoney(v);
 
+// Selected currency plus the USD ledger value: "KSh 65,160 (≈ $500.00)".
+// Used on the admin console, where both figures matter.
+export const moneyBoth = (v) => formatMoneyBoth(v);
+
+// Rewrite USD amounts embedded in text the server produced (loan messages…).
+export const localizeUsd = (text) => localizeMoneyText(text, getCurrentCurrency());
+
 export const fmtDate = (d) =>
-  d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+  d ? new Date(d).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '—';

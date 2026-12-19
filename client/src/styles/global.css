@@ -132,6 +132,8 @@ p { margin: 0 0 1rem; }
     border-bottom: 3px solid var(--gold);
   }
   .nav.open { display: flex; }
+  /* The currency selector spans the dropdown instead of hugging its text. */
+  .nav .currency-select { width: 100%; max-width: none; min-width: 0; }
 }
 
 
@@ -1385,6 +1387,9 @@ button, a, .btn, .pay-method, .crypto-net, .gift-type, .plan-card, .plan-tab {
 /* Country / currency selector in the site header */
 .currency-select {
   width: auto;
+  min-width: 112px;
+  max-width: 146px;
+  flex-shrink: 0;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.35);
   color: #fff;
@@ -1397,3 +1402,38 @@ button, a, .btn, .pay-method, .crypto-net, .gift-type, .plan-card, .plan-tab {
 }
 .currency-select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .currency-select option { color: var(--ink); background: #fff; }
+
+/* Long nav: give the links and the currency selector room before the mobile
+   menu takes over at 960px, instead of letting them overflow. Scoped above the
+   mobile breakpoint so the dropdown keeps its own spacing. */
+@media (min-width: 961px) and (max-width: 1240px) {
+  .nav { gap: 12px; }
+  .nav a { font-size: 0.84rem; }
+  .nav .btn { padding: 8px 14px; }
+  .currency-select { max-width: 128px; font-size: 0.8rem; }
+}
+
+/* Mini admin — scoped console (search one client, act on that account) */
+.search-bar { display: flex; gap: 10px; align-items: stretch; }
+.search-bar input { flex: 1 1 auto; min-width: 0; }
+.search-bar .btn { flex: 0 0 auto; white-space: nowrap; }
+.mini-result-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+.mini-result { display: flex; flex-direction: column; gap: 6px; }
+.mini-result-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin-top: 4px;
+}
+.mini-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mini-actions input { min-width: 150px; flex: 1 1 150px; }
+@media (max-width: 620px) {
+  .search-bar { flex-direction: column; }
+  .mini-actions { flex-direction: column; align-items: stretch; }
+}

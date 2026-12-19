@@ -1,5 +1,6 @@
 import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import CurrencySelect from '../components/CurrencySelect.jsx';
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
@@ -19,6 +20,7 @@ export default function AdminLayout() {
             <span className="brand-sub">Administration & Compliance</span>
           </Link>
           <nav className="nav">
+            <CurrencySelect />
             <span style={{ color: '#fff', fontSize: '0.88rem' }}>{user?.email}</span>
             <Link to="/" className="btn btn-outline-light btn-sm">View site</Link>
             <button className="btn btn-gold btn-sm" onClick={handleLogout}>Log out</button>

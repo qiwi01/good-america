@@ -36,7 +36,7 @@ export async function requireAuth(req, res, next) {
   const session = getSession(req);
   if (!session) return res.status(401).json({ error: 'Authentication required' });
   const { rows } = await query(
-    'SELECT id, email, first_name, last_name, role, email_verified_at, mfa_enabled, phone, status, created_at FROM users WHERE id = $1',
+    'SELECT id, email, first_name, last_name, role, email_verified_at, mfa_enabled, phone, status, currency, created_at FROM users WHERE id = $1',
     [session.sub]
   );
   const user = rows[0];
@@ -61,4 +61,21 @@ export function requireRole(...roles) {
     }
     next();
   };
+}
+
+// The full operations console belongs to super admins (role 'admin') and
+// compliance officers. A 'mini_admin' is allowed into the console but is scoped
+// to the single user they searched for, so every global listing and every
+// account-level change is gated behind this guard.
+export const SUPER_ADMIN_ROLES = ['admin', 'compliance'];
+
+export function isSuperAdmin(user) {
+  return Boolean(user) && SUPER_ADMIN_ROLES.includes(user.role);
+}
+
+export function requireSuperAdmin(req, res, next) {
+  if (!isSuperAdmin(req.user)) {
+    return res.status(403).json({ error: 'Super admin access required' });
+  }
+  next();
 }

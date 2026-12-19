@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, money, fmtDate } from '../../services/api.js';
+import { api, moneyBoth, fmtDate } from '../../services/api.js';
 
 export default function AdminInvestments() {
   const [rows, setRows] = useState([]);
@@ -55,8 +55,8 @@ export default function AdminInvestments() {
                 <td>{r.id}</td>
                 <td>{r.first_name} {r.last_name}<div className="hint">{r.email}</div></td>
                 <td>{r.offering_title}</td>
-                <td className="num">{money(r.principal)}</td>
-                <td className="num">{money(r.latest_value)}</td>
+                <td className="num">{moneyBoth(r.principal)}</td>
+                <td className="num">{moneyBoth(r.latest_value)}</td>
                 <td><span className={`badge ${r.status === 'active' ? 'badge-green' : r.status === 'pending' ? 'badge-amber' : 'badge-navy'}`}>{r.status}</span></td>
                 <td>{fmtDate(r.committed_at)}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>

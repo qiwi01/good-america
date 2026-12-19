@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, money } from '../../services/api.js';
+import { api, moneyBoth } from '../../services/api.js';
 
 export default function AdminDashboard() {
   const [queues, setQueues] = useState({ deposits: [], withdrawals: [] });
@@ -42,7 +42,7 @@ export default function AdminDashboard() {
         </div>
         <div className="stat">
           <div className="stat-label">Total user cash (ledger)</div>
-          <div className="stat-value">{recon ? money(recon.totalUserCash) : '—'}</div>
+          <div className="stat-value">{recon ? moneyBoth(recon.totalUserCash) : '—'}</div>
         </div>
       </div>
 
@@ -57,7 +57,7 @@ export default function AdminDashboard() {
           ) : (
             <ul style={{ paddingLeft: 18, marginTop: 14 }}>
               {queues.deposits.slice(0, 5).map((d) => (
-                <li key={d.id}>#{d.id} — {d.first_name} {d.last_name} — {money(d.amount)} via {d.method}</li>
+                <li key={d.id}>#{d.id} — {d.first_name} {d.last_name} — {moneyBoth(d.amount)} via {d.method}</li>
               ))}
             </ul>
           )}
@@ -77,7 +77,7 @@ export default function AdminDashboard() {
                     <td>{r.type}</td>
                     <td>{r.direction}</td>
                     <td className="num">{r.count}</td>
-                    <td className="num">{money(r.total)}</td>
+                    <td className="num">{moneyBoth(r.total)}</td>
                   </tr>
                 ))}
                 {recon?.byType?.length === 0 && (

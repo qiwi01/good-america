@@ -3,9 +3,28 @@ import { query, withTransaction } from '../db/pool.js';
 import { requireAuth, requireVerified } from '../middleware/auth.js';
 import { audit } from '../middleware/audit.js';
 import { isValidAmount, cmpMoney, addMoney, subMoney, normalizeMoney } from '../lib/money.js';
+import { supportedCurrencies } from '../lib/fx.js';
 import { maybeRunAccrualTick } from '../jobs/interestJob.js';
 
 const router = Router();
+
+// Remember the country/currency the user picks on the website. Amounts stay in
+// USD; this only changes how the API writes money into notifications, DMs and
+// messages for this account. Declared before the verified-only guard below so
+// the preference can be saved as soon as someone signs in.
+router.put('/currency', requireAuth, async (req, res, next) => {
+  try {
+    const requested = String(req.body?.currency || '').toUpperCase();
+    if (!supportedCurrencies().includes(requested)) {
+      return res.status(400).json({ error: 'Unsupported currency' });
+    }
+    await query('UPDATE users SET currency = $2, updated_at = now() WHERE id = $1',
+      [req.user.id, requested]);
+    await audit(req, 'user.currency_changed', 'user', req.user.id, { currency: requested });
+    res.json({ currency: requested });
+  } catch (err) { next(err); }
+});
+
 router.use(requireAuth, requireVerified);
 
 async function cashBalance(userId, client) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, money, fmtDate } from '../../services/api.js';
+import { api, moneyBoth, fmtDate } from '../../services/api.js';
 
 export default function AdminQueues() {
   const [queues, setQueues] = useState({ deposits: [], withdrawals: [] });
@@ -56,7 +56,7 @@ export default function AdminQueues() {
                 <strong>#{d.id} — {d.first_name} {d.last_name}</strong>{' '}
                 <span className="text-muted">({d.email})</span>
                 <div className="text-muted" style={{ fontSize: '0.86rem' }}>
-                  {money(d.amount)} via {d.method}{d.gift_card_type ? ` (${d.gift_card_type})` : ''} · ref: {d.reference} · {fmtDate(d.created_at)}
+                  {moneyBoth(d.amount)} via {d.method}{d.gift_card_type ? ` (${d.gift_card_type})` : ''} · ref: {d.reference} · {fmtDate(d.created_at)}
                   {d.plan_title ? ` · ${d.plan_title} ${d.term_months}mo` : ''}
                 </div>
                 {Number(d.attachment_count) > 0 && (
@@ -120,7 +120,7 @@ export default function AdminQueues() {
                 <strong>#{w.id} — {w.first_name} {w.last_name}</strong>{' '}
                 <span className="text-muted">({w.email})</span>
                 <div className="text-muted" style={{ fontSize: '0.86rem' }}>
-                  {money(w.amount)} → {w.destination} · {fmtDate(w.created_at)}
+                  {moneyBoth(w.amount)} → {w.destination} · {fmtDate(w.created_at)}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>

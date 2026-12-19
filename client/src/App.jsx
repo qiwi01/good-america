@@ -5,6 +5,7 @@ import { useCurrency } from './context/CurrencyContext.jsx';
 import PublicLayout from './layouts/PublicLayout.jsx';
 import PortalLayout from './layouts/PortalLayout.jsx';
 import AdminLayout from './layouts/AdminLayout.jsx';
+import MiniAdminLayout from './layouts/MiniAdminLayout.jsx';
 
 import Home from './pages/Home.jsx';
 import About from './pages/About.jsx';
@@ -40,6 +41,9 @@ import AdminInvestments from './pages/admin/AdminInvestments.jsx';
 import AdminUsers from './pages/admin/AdminUsers.jsx';
 import AdminLedger from './pages/admin/AdminLedger.jsx';
 
+import MiniSearch from './pages/mini/MiniSearch.jsx';
+import MiniUser from './pages/mini/MiniUser.jsx';
+
 function Protected({ children, roles }) {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -48,7 +52,11 @@ function Protected({ children, roles }) {
     const next = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?next=${next}`} replace />;
   }
-  if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
+  if (roles && !roles.includes(user.role)) {
+    // A mini admin has no business in the full console — send them to the
+    // scoped search screen instead of the marketing home page.
+    return <Navigate to={user.role === 'mini_admin' ? '/mini-admin' : '/'} replace />;
+  }
   return children;
 }
 
@@ -108,6 +116,17 @@ export default function App() {
         <Route path="investments" element={<AdminInvestments />} />
         <Route path="users" element={<AdminUsers />} />
         <Route path="ledger" element={<AdminLedger />} />
+      </Route>
+
+      {/* Scoped console: search one client, then work inside that account only.
+          Super admins can open it too (e.g. to help a client from the same
+          screens), but they keep the full /admin console. */}
+      <Route
+        path="/mini-admin"
+        element={<Protected roles={['mini_admin', 'admin', 'compliance']}><MiniAdminLayout /></Protected>}
+      >
+        <Route index element={<MiniSearch />} />
+        <Route path="users/:id" element={<MiniUser />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

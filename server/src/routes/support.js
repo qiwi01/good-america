@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query } from '../db/pool.js';
 import { requireAuth, requireVerified } from '../middleware/auth.js';
 import { audit } from '../middleware/audit.js';
+import { normalizeCurrency, localizeMoneyText, refreshRates } from '../lib/fx.js';
 
 const router = Router();
 router.use(requireAuth, requireVerified);
@@ -11,7 +12,15 @@ router.get('/notifications', async (req, res, next) => {
     const { rows } = await query(
       `SELECT id, title, body, read_at, created_at FROM notifications
        WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50`, [req.user.id]);
-    res.json({ notifications: rows });
+    // Bodies are stored with USD amounts; show them in the account's currency.
+    const currency = normalizeCurrency(req.user.currency);
+    if (currency !== 'USD') await refreshRates();
+    res.json({
+      notifications: rows.map((n) => ({
+        ...n,
+        body: localizeMoneyText(n.body, currency)
+      }))
+    });
   } catch (err) { next(err); }
 });
 

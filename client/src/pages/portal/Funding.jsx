@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { api, money, fmtDate } from '../../services/api.js';
+import { api, money, fmtDate, localizeUsd } from '../../services/api.js';
 import PaymentPanel from '../../components/PaymentPanel.jsx';
 import { useCurrency } from '../../context/CurrencyContext.jsx';
-import { selectedToUsd } from '../../lib/currency.js';
+import { parseAmount, formatUsd } from '../../lib/currency.js';
 
 const STATUS_BADGE = { pending: 'badge-amber', confirmed: 'badge-green', approved: 'badge-green', rejected: 'badge-red', paid: 'badge-green' };
 
 export default function Funding() {
   const location = useLocation();
-  const loanNotice = location.state?.loanDepositNotice;
+  const loanNotice = localizeUsd(location.state?.loanDepositNotice);
   const { currencyMeta } = useCurrency();
   const [methods, setMethods] = useState([]);
   const [note, setNote] = useState('');
@@ -37,7 +37,8 @@ export default function Funding() {
   };
   useEffect(load, []);
 
-  const depAmountNum = Number(dep.amount);
+  // Accept "1,000" as well as "1000": parseAmount strips separators.
+  const depAmountNum = Number(parseAmount(dep.amount));
   const depAmountValid = dep.amount !== '' && Number.isFinite(depAmountNum) && depAmountNum > 0;
 
   const submitWithdrawal = async (e) => {
@@ -45,7 +46,7 @@ export default function Funding() {
     setMsg({});
     try {
       const data = await api.post('/funding/withdrawals', {
-        amount: selectedToUsd(wd.amount),
+        amount: parseAmount(wd.amount),
         destination: `${methodLabel(wd.method)} — ${wd.value}`
       });
       setMsg({ wdOk: 'Withdrawal request sent.' });
@@ -88,6 +89,9 @@ export default function Funding() {
               <label htmlFor="damt">Amount ({currencyMeta.code})</label>
               <input id="damt" inputMode="decimal" placeholder="500.00" value={dep.amount}
                 onChange={(e) => setDep({ ...dep, amount: e.target.value })} />
+              {depAmountValid && currencyMeta.code !== 'USD' && (
+                <p className="hint mb-0">Ledger amount: {formatUsd(parseAmount(dep.amount))} USD</p>
+              )}
             </div>
             {msg.depErr && <div className="form-error">{msg.depErr}</div>}
             {msg.depOk && <div className="form-success">{msg.depOk}</div>}
@@ -111,6 +115,9 @@ export default function Funding() {
                 <label htmlFor="wamt">Amount ({currencyMeta.code})</label>
                 <input id="wamt" inputMode="decimal" placeholder="250.00" value={wd.amount}
                   onChange={(e) => setWd({ ...wd, amount: e.target.value })} required />
+                {Number(parseAmount(wd.amount)) > 0 && currencyMeta.code !== 'USD' && (
+                  <p className="hint mb-0">Ledger amount: {formatUsd(parseAmount(wd.amount))} USD</p>
+                )}
               </div>
             </div>
             <div>
@@ -178,7 +185,7 @@ export default function Funding() {
           <div className="pay-modal-backdrop" onClick={() => setPayOpen(false)} />
           <div className="pay-modal-body">
             <PaymentPanel
-              amount={selectedToUsd(dep.amount)}
+              amount={parseAmount(dep.amount)}
               onClose={() => setPayOpen(false)}
               onSubmitted={() => {
                 setMsg({ depOk: 'Your deposit has been submitted and is waiting for confirmation.' });

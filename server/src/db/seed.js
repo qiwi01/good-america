@@ -69,6 +69,26 @@ async function main() {
     console.log('admin account already exists');
   }
 
+  // Optional mini admin account (scoped console: search one user, review that
+  // user's deposits, withdrawals, investments and loans). Set the env vars to
+  // create one; leaving them unset seeds nothing.
+  const miniEmail = process.env.SEED_MINIADMIN_EMAIL;
+  const miniPassword = process.env.SEED_MINIADMIN_PASSWORD;
+  if (miniEmail && miniPassword) {
+    const found = await query('SELECT id FROM users WHERE email = $1', [miniEmail]);
+    if (!found.rows.length) {
+      const hash = await bcrypt.hash(miniPassword, 12);
+      await query(
+        `INSERT INTO users (email, password_hash, first_name, last_name, role, email_verified_at)
+         VALUES ($1,$2,'Support','Officer','mini_admin', now())`,
+        [miniEmail, hash]
+      );
+      console.log(`mini admin account created: ${miniEmail}`);
+    } else {
+      console.log('mini admin account already exists');
+    }
+  }
+
   // Retire the previous category-based offerings; the plan model replaces them.
   await query(
     `UPDATE offerings SET status = 'closed'

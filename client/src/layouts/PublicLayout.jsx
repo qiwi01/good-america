@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import CurrencySelect from '../components/CurrencySelect.jsx';
 
 const links = [
   { to: '/', label: 'Home' },
@@ -50,12 +51,20 @@ export default function PublicLayout() {
           </Link>
           <button ref={toggleRef} className="nav-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation">☰</button>
           <nav ref={navRef} className={`nav ${open ? 'open' : ''}`}>
+            <CurrencySelect />
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} onClick={() => setOpen(false)}>{l.label}</NavLink>
             ))}
             {user ? (
               <>
-                <Link to={user.role === 'admin' || user.role === 'compliance' ? '/admin' : '/portal/account'} onClick={() => setOpen(false)}>Profile</Link>
+                <Link
+                  to={user.role === 'mini_admin'
+                    ? '/mini-admin'
+                    : (user.role === 'admin' || user.role === 'compliance' ? '/admin' : '/portal/account')}
+                  onClick={() => setOpen(false)}
+                >
+                  {user.role === 'mini_admin' ? 'Mini admin' : 'Profile'}
+                </Link>
                 <button className="btn btn-outline-light btn-sm" onClick={handleLogout}>Log out</button>
               </>
             ) : (

@@ -1,10 +1,10 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { money } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useNavigate } from 'react-router-dom';
 import PaymentPanel from './PaymentPanel.jsx';
 import { useCurrency } from '../context/CurrencyContext.jsx';
-import { inputAmount, selectedToUsd } from '../lib/currency.js';
+import { inputAmount, parseAmount, formatUsd } from '../lib/currency.js';
 
 export const METHODS = [
   { id: 'venmo', label: 'Venmo', placeholder: 'Venmo transaction ID' },
@@ -33,7 +33,7 @@ export function projectOutcome(amountStr, ratePct, months) {
 export default function ProjectionCalculator({ plans, selectedPlan, onSelectPlan }) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { currencyMeta } = useCurrency();
+  const { currency, currencyMeta } = useCurrency();
 
   const [internalSlug, setInternalSlug] = useState(plans[0]?.slug || '');
   // When the parent controls selection (the Investments page cards), honour it;
@@ -46,11 +46,37 @@ export default function ProjectionCalculator({ plans, selectedPlan, onSelectPlan
   const minMonths = plan?.minTermMonths || 2;
   const maxMonths = plan?.maxTermMonths || 60;
 
+  // `amount` is the USD ledger value; `amountText` is exactly what the visitor
+  // typed, in their selected currency. Keeping both means decimals can be
+  // entered and the figure never drifts while typing.
   const [amount, setAmount] = useState(String(min || 100));
+  const [amountText, setAmountText] = useState(() => inputAmount(String(min || 100), currency));
   const [months, setMonths] = useState(minMonths);
   const [payOpen, setPayOpen] = useState(false);
   const [banner, setBanner] = useState(null);
   const [amountError, setAmountError] = useState('');
+
+  const currencyRef = useRef(currency);
+
+  function changeAmountText(text) {
+    const cleaned = String(text).replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+    setAmountText(cleaned);
+    setAmount(parseAmount(cleaned, currency));
+    setAmountError('');
+  }
+
+  function applyUsd(nextUsd) {
+    setAmount(nextUsd);
+    setAmountText(inputAmount(nextUsd, currency));
+  }
+
+  // Re-denominate the typed figure when the visitor switches currency (the app
+  // usually remounts on a currency change, so this is a safety net).
+  useEffect(() => {
+    if (currencyRef.current === currency) return;
+    currencyRef.current = currency;
+    setAmountText(amount ? inputAmount(amount, currency) : '');
+  }, [currency, amount]);
 
   function changePlan(nextSlug) {
     const next = plans.find((p) => p.slug === nextSlug);
@@ -61,12 +87,12 @@ export default function ProjectionCalculator({ plans, selectedPlan, onSelectPlan
     setAmountError('');
     if (!next) return;
     const nMin = Number(next.minAmount);
-    setAmount((cur) => {
-      const n = Number(cur);
-      if (!n || n < nMin) return String(nMin);
-      if (next.maxAmount && n > Number(next.maxAmount)) return next.maxAmount;
-      return cur;
-    });
+    const currentUsd = Number(amount);
+    if (!currentUsd || currentUsd < nMin) {
+      applyUsd(String(nMin));
+    } else if (next.maxAmount && currentUsd > Number(next.maxAmount)) {
+      applyUsd(String(Number(next.maxAmount)));
+    }
   }
 
   // If the visitor picked a plan before being sent to /login, restore it so they
@@ -79,7 +105,7 @@ export default function ProjectionCalculator({ plans, selectedPlan, onSelectPlan
       if (!match) return;
       setInternalSlug(saved.slug);
       if (onSelectPlan) onSelectPlan(saved.slug);
-      if (saved.amount) setAmount(String(saved.amount));
+      if (saved.amount) applyUsd(String(saved.amount));
       if (saved.months) setMonths(Number(saved.months));
     } catch { /* ignore a malformed saved selection */ }
   }, [plans]);
@@ -148,16 +174,18 @@ export default function ProjectionCalculator({ plans, selectedPlan, onSelectPlan
             <input
               inputMode="decimal"
               placeholder="0"
-              value={inputAmount(amount)}
-              onChange={(e) => {
-                setAmount(selectedToUsd(e.target.value));
-                setAmountError('');
-              }}
+              value={amountText}
+              onChange={(e) => changeAmountText(e.target.value)}
             />
           </div>
           <span className="field-hint">
             Between {money(min)} and {max ? money(max) : 'any amount'}
           </span>
+          {currency !== 'USD' && Number(amount) > 0 && (
+            <span className="field-hint">
+              Ledger amount: {formatUsd(amount)} USD — the currency your investment is recorded in.
+            </span>
+          )}
           {amountError && <span className="field-error">{amountError}</span>}
         </label>
 

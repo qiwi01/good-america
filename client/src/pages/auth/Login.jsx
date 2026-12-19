@@ -12,20 +12,26 @@ export default function Login() {
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const next = params.get('next');
-  const isAdminLogin = next ? next.startsWith('/admin') : false;
+  const isAdminLogin = next ? (next.startsWith('/admin') || next.startsWith('/mini-admin')) : false;
 
   const submit = async (e) => {
     e.preventDefault();
     setState({ busy: true, err: null });
     try {
       const user = await login(form);
+      const isSuper = user.role === 'admin' || user.role === 'compliance';
+      const isMini = user.role === 'mini_admin';
       if (next && next.startsWith('/')) {
-        const isAdminTarget = next.startsWith('/admin');
-        const isAdmin = user.role === 'admin' || user.role === 'compliance';
-        if (isAdminTarget && !isAdmin) navigate('/portal');
-        else navigate(next);
+        if (next.startsWith('/admin') && !isSuper) {
+          navigate(isMini ? '/mini-admin' : '/portal');
+        } else if (next.startsWith('/mini-admin') && !isSuper && !isMini) {
+          navigate('/portal');
+        } else {
+          navigate(next);
+        }
       }
-      else if (user.role === 'admin' || user.role === 'compliance') navigate('/admin');
+      else if (isSuper) navigate('/admin');
+      else if (isMini) navigate('/mini-admin');
       else navigate('/portal');
     } catch (err) {
       if (err.message === 'MFA_CODE_REQUIRED') {
@@ -41,7 +47,7 @@ export default function Login() {
     <section className="section">
       <div className="container">
         <div className="card" style={{ maxWidth: 480, margin: '0 auto' }}>
-          <h1 style={{ fontSize: '1.6rem', marginTop: 0 }}>{isAdminLogin ? 'Admin Login' : 'Client Login'}</h1>
+          <h1 style={{ fontSize: '1.6rem', marginTop: 0 }}>{isAdminLogin ? 'Staff login' : 'Client Login'}</h1>
           <form className="form" onSubmit={submit} style={{ maxWidth: 'none' }}>
             <div>
               <label htmlFor="email">Email</label>

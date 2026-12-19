@@ -3,7 +3,7 @@ import { api, money, fmtDate } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import PaymentPanel from './PaymentPanel.jsx';
 import { useCurrency } from '../context/CurrencyContext.jsx';
-import { inputAmount, selectedToUsd } from '../lib/currency.js';
+import { parseAmount } from '../lib/currency.js';
 
 /**
  * The user's investments, shown above the plans.
@@ -85,13 +85,15 @@ export default function ActiveInvestments() {
 function PositionCard({ position: p, onDone }) {
   const { currencyMeta } = useCurrency();
   const [payOpen, setPayOpen] = useState(false);
-  const [topUpAmount, setTopUpAmount] = useState('');
+  // What the visitor typed (selected currency) and its USD ledger value.
+  const [topUpText, setTopUpText] = useState('');
 
   const isLive = p.status === 'active';
   const isClosed = p.status === 'closed';
 
+  const topUpAmount = parseAmount(topUpText);
   const topUpNum = Number(topUpAmount);
-  const topUpValid = topUpAmount !== '' && Number.isFinite(topUpNum) && topUpNum > 0;
+  const topUpValid = topUpText !== '' && Number.isFinite(topUpNum) && topUpNum > 0;
 
   return (
     <div className={'position-card' + (isLive ? ' is-live' : ' is-pending')}>
@@ -157,8 +159,11 @@ function PositionCard({ position: p, onDone }) {
                 <input
                   inputMode="decimal"
                   placeholder="0"
-                  value={inputAmount(topUpAmount)}
-                  onChange={(e) => setTopUpAmount(selectedToUsd(e.target.value))}
+                  value={topUpText}
+                  onChange={(e) => {
+                    const cleaned = e.target.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+                    setTopUpText(cleaned);
+                  }}
                 />
               </div>
             </label>
@@ -182,7 +187,7 @@ function PositionCard({ position: p, onDone }) {
                   onClose={() => setPayOpen(false)}
                   onSubmitted={() => {
                     setPayOpen(false);
-                    setTopUpAmount('');
+                    setTopUpText('');
                     onDone(`Added ${money(topUpNum)} to your ${p.offeringTitle} plan — waiting for confirmation.`);
                   }}
                 />

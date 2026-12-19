@@ -145,6 +145,75 @@ npm run migrate && npm run seed
 4. **Valuations ≠ cash.** Admin-recorded valuations feed unrealized P/L display only;
    the UI states this wherever values appear.
 5. **Money arithmetic** uses integer cents helpers (`server/src/lib/money.js`), not floats.
+## Currency (display vs ledger)
+
+The ledger is **always USD** (`NUMERIC(20,2)`); currency is a display and
+preference layer on top of it. Nothing converted is ever stored as money.
+
+- **Website** — the country/currency selector sits in the navbar of the public
+  site, the client portal and the admin console. It is backed by
+  `client/src/lib/currency.js` (20 currencies, live rates from `open.er-api.com`
+  cached 24 h, static fallbacks) and `CurrencyContext`. Every amount rendered
+  through `money()` follows it, including marketing copy, plan ranges, the
+  projection calculator, statements and the ledger.
+- **Money inputs** are typed in the selected currency and converted back to USD
+  once, on submit (`parseAmount`). Hints show the USD ledger figure next to the
+  converted one where the distinction matters.
+- **Per-account preference** — picking a currency stores it on `users.currency`
+  (`PUT /api/account/currency`, migration `007_user_currency.sql`), so the
+  choice follows the user to another device.
+- **Server-written text** — `server/src/lib/fx.js` formats USD amounts into the
+  account's currency for notifications (`GET /api/support/notifications`),
+  Telegram DMs (`lib/telegram.js`) and the bot's `/plans`, `/portfolio`,
+  `/activity` and `/calculate` replies. Notification bodies stay stored in USD,
+  so changing currency later re-renders old notifications correctly.
+- **Server messages and errors** may still contain `$` amounts; the client
+  rewrites them at the boundary (`localizeMoneyText` in `services/api.js`).
+- **Admin console** shows both figures — e.g. `Ksh 65,160.00 (≈ $500.00)` — so
+  operations staff can act on the USD ledger value while reading the converted
+  amount. Admin inputs remain USD and are labelled as such.
+
+> Deploy note: migration `007_user_currency.sql` adds `users.currency`. Run
+> `npm run migrate` **before** deploying this version, because the auth
+> middleware selects that column.
+
+
+## Staff roles & consoles
+
+| Role | Console | Can do |
+|---|---|---|
+| `admin` — **super admin** | `/admin` | Everything: queues, all users, all investments, loans, offerings, ledger, reconciliation, audit, roles/status |
+| `compliance` | `/admin` | Same full console (review/oversight) |
+| `mini_admin` — **mini admin** | `/mini-admin` | Search **one** client by email / name / user ID, then approve or reject that client's deposits, withdrawals, investments and loans |
+
+Every global listing (`/api/admin/users`, `/queues`, `/ledger`, `/audit`, `/reconciliation`,
+`/investments`, `/loans`, `/offerings`) is guarded by `requireSuperAdmin`, so a mini admin
+receives `403` even if they call the API directly. Their only entry point is
+`GET /api/admin/users/search?q=` — rate limited to 30/min, at least 3 characters (or a full
+numeric user ID), and capped at 10 results, so it cannot be used as a client directory.
+Opening a result calls `GET /api/admin/users/:id/overview`, which returns that client's
+profile, balances, deposits, withdrawals, positions and loans, plus the append-only ledger.
+
+**Nothing can delete history.** There is no delete endpoint for ledger entries, deposits or
+withdrawals, and a database trigger rejects `UPDATE`/`DELETE` on `ledger_entries` and
+`audit_logs`. A mini admin acts by posting review decisions, never by editing records.
+
+Creating a mini admin:
+
+```bash
+# Option A — promote an existing (verified) account in Admin → Users → role dropdown
+# Option B — seed one at deploy time:
+SEED_MINIADMIN_EMAIL=support@goodamericalawfirm.com \
+SEED_MINIADMIN_PASSWORD='a-strong-password' \
+npm run seed
+```
+
+Mini admins sign in at `/login?next=/mini-admin` (or are sent to `/mini-admin` automatically).
+
+> Deploy note: migration `008_mini_admin.sql` widens the `users.role` constraint to include
+> `mini_admin`. Run `npm run migrate` before deploying this version.
+
+
 
 ## Funding methods
 

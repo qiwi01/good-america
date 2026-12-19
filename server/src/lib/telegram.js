@@ -10,6 +10,7 @@
 // dev and non-Telegram deployments are completely unaffected.
 
 import { query } from '../db/pool.js';
+import { normalizeCurrency, localizeMoneyText, refreshRates } from './fx.js';
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID;
@@ -45,15 +46,25 @@ async function sendMessage(chatId, text) {
 }
 
 // DM a platform user if they have linked their Telegram account. Never throws.
+// Amounts in the text are USD in the source strings, so they are rewritten into
+// the currency the user selected on the website before sending.
 export async function notifyUser(userId, text) {
   if (!API || !userId) return false;
   try {
     const { rows } = await query(
-      'SELECT telegram_id FROM telegram_links WHERE user_id = $1 LIMIT 1',
+      `SELECT t.telegram_id, u.currency
+         FROM telegram_links t
+         JOIN users u ON u.id = t.user_id
+        WHERE t.user_id = $1 LIMIT 1`,
       [userId]
     );
     if (!rows.length) return false;
-    return await sendMessage(String(rows[0].telegram_id), text);
+    const currency = normalizeCurrency(rows[0].currency);
+    if (currency !== 'USD') await refreshRates();
+    return await sendMessage(
+      String(rows[0].telegram_id),
+      localizeMoneyText(text, currency)
+    );
   } catch (err) {
     console.error('[telegram] notifyUser error:', err.message);
     return false;

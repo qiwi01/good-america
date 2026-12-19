@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, money, fmtDate } from '../../services/api.js';
+import { api, moneyBoth, fmtDate } from '../../services/api.js';
 
 export default function AdminOfferings() {
   const [offerings, setOfferings] = useState([]);
@@ -101,7 +101,7 @@ export default function AdminOfferings() {
                 <td>{o.title}</td>
                 <td>{o.category}</td>
                 <td>{o.operator_name || '—'}</td>
-                <td className="num">{Number(o.minimum_amount) > 0 ? money(o.minimum_amount) : '—'}</td>
+                <td className="num">{Number(o.minimum_amount) > 0 ? moneyBoth(o.minimum_amount) : '—'}</td>
                 <td>
                   <span className={`badge ${o.status === 'published' ? 'badge-green' : o.status === 'closed' ? 'badge-red' : 'badge-amber'}`}>
                     {o.status}

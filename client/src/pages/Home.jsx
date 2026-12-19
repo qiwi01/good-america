@@ -1,33 +1,39 @@
 import { Link } from 'react-router-dom';
+import { money } from '../services/api.js';
 
-const CATEGORY_CARDS = [
-  {
-    num: '01',
-    title: 'Starter — Energy & oil',
-    to: '/investments',
-    text: 'Invest from $100 in energy and oil ventures that earn monthly dividends as production and fuel revenues come in. Earns 10% per month, compounding hourly.'
-  },
-  {
-    num: '02',
-    title: 'Growth — Real estate',
-    to: '/investments',
-    text: 'Invest from $1,000 in income-producing real estate. Your money earns dividends from tenant rent and property value gains — 12% per month, compounding hourly.'
-  },
-  {
-    num: '03',
-    title: 'Premier — Crypto mining',
-    to: '/investments',
-    text: 'Invest from $10,000 in cryptocurrency mining. Mining hardware generates digital coins that are converted into dividends — our highest rate, 15% per month.'
-  },
-  {
-    num: '04',
-    title: 'How the rates work',
-    to: '/investments',
-    text: 'The bigger the plan, the bigger the monthly rate — 10%, 12% or 15%. Interest compounds every hour and is paid as dividends over a term of 2 months to 3 years.'
-  }
-];
+// Plan minimums mirror server/src/db/seed.js. Built per render so every figure
+// follows the country/currency selected in the navbar.
+function categoryCards() {
+  return [
+    {
+      num: '01',
+      title: 'Starter — Energy & oil',
+      to: '/investments',
+      text: `Invest from ${money(100)} in energy and oil ventures that earn monthly dividends as production and fuel revenues come in. Earns 10% per month, compounding hourly.`
+    },
+    {
+      num: '02',
+      title: 'Growth — Real estate',
+      to: '/investments',
+      text: `Invest from ${money(1000)} in income-producing real estate. Your money earns dividends from tenant rent and property value gains — 12% per month, compounding hourly.`
+    },
+    {
+      num: '03',
+      title: 'Premier — Crypto mining',
+      to: '/investments',
+      text: `Invest from ${money(10000)} in cryptocurrency mining. Mining hardware generates digital coins that are converted into dividends — our highest rate, 15% per month.`
+    },
+    {
+      num: '04',
+      title: 'How the rates work',
+      to: '/investments',
+      text: 'The bigger the plan, the bigger the monthly rate — 10%, 12% or 15%. Interest compounds every hour and is paid as dividends over a term of 2 months to 3 years.'
+    }
+  ];
+}
 
 export default function Home() {
+  const cards = categoryCards();
   return (
     <>
       {/* 1–2. Hero with visible investment entry point */}
@@ -62,7 +68,7 @@ export default function Home() {
           </div>
 
           <div className="grid grid-4">
-            {CATEGORY_CARDS.map((c) => (
+            {cards.map((c) => (
               <Link key={c.num} to={c.to} className="card card-link">
                 <span className="card-num">{c.num}</span>
                 <h3>{c.title}</h3>
@@ -188,7 +194,7 @@ export default function Home() {
             <span className="eyebrow">Client Financing</span>
             <h2 className="mt-0">Need a loan?</h2>
             <p className="text-muted mb-0">
-              Qualified clients can get a pre-approved loan from $500 to $10,000. Verify your ID, add your
+              Qualified clients can get a pre-approved loan from {money(500)} to {money(10000)}. Verify your ID, add your
               bank details, and the funds are credited to your wallet once the minimum balance is met.
             </p>
           </div>

@@ -17,7 +17,7 @@ export default function Portfolio() {
   const totals = positions.reduce(
     (acc, p) => ({
       principal: acc.principal + Number(p.principal),
-      value: acc.value + Number(p.latest_value)
+      value: acc.value + Number(p.currentValue)
     }),
     { principal: 0, value: 0 }
   );
@@ -68,12 +68,12 @@ export default function Portfolio() {
               <tbody>
                 {active.map((p) => (
                   <tr key={p.id}>
-                    <td>{p.offering_title}</td>
-                    <td>{fmtDate(p.committed_at)}</td>
+                    <td>{p.offeringTitle}</td>
+                    <td>{fmtDate(p.committedAt)}</td>
                     <td className="num">{money(p.principal)}</td>
-                    <td className="num">{money(p.latest_value)}</td>
-                    <td className="num" style={{ color: Number(p.unrealized_pnl) >= 0 ? 'var(--success)' : 'var(--danger)' }}>
-                      {Number(p.unrealized_pnl) >= 0 ? '+' : ''}{money(p.unrealized_pnl)}
+                    <td className="num">{money(p.currentValue)}</td>
+                    <td className="num" style={{ color: Number(p.unrealizedPnl) >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+                      {Number(p.unrealizedPnl) >= 0 ? '+' : ''}{money(p.unrealizedPnl)}
                     </td>
                     <td><span className="badge badge-green">{p.status}</span></td>
                   </tr>
@@ -95,14 +95,14 @@ export default function Portfolio() {
               <tbody>
                 {closed.map((p) => (
                   <tr key={p.id}>
-                    <td>{p.offering_title}</td>
-                    <td>{fmtDate(p.committed_at)}</td>
+                    <td>{p.offeringTitle}</td>
+                    <td>{fmtDate(p.committedAt)}</td>
                     <td className="num">{money(p.principal)}</td>
-                    <td className="num">{money(p.latest_value)}</td>
-                    <td className="num" style={{ color: Number(p.unrealized_pnl) >= 0 ? 'var(--success)' : 'var(--danger)' }}>
-                      {Number(p.unrealized_pnl) >= 0 ? '+' : ''}{money(p.unrealized_pnl)}
+                    <td className="num">{money(p.currentValue)}</td>
+                    <td className="num" style={{ color: Number(p.unrealizedPnl) >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+                      {Number(p.unrealizedPnl) >= 0 ? '+' : ''}{money(p.unrealizedPnl)}
                     </td>
-                    <td>{fmtDate(p.closed_at)}</td>
+                    <td>{fmtDate(p.closedAt)}</td>
                   </tr>
                 ))}
               </tbody>
